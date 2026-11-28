@@ -79,6 +79,22 @@ const mockDb = {
             ],
             options: []
         }
+    ],
+    notifications: [
+        {
+            id: 1,
+            message: "Олексій Коваленко запросив(-ла) вас на зустріч \"Вибір часу для прогулянки та кави\"",
+            isRead: false,
+            relatedMeetingId: 401,
+            createdAt: new Date(Date.now() - 3600000).toISOString()
+        },
+        {
+            id: 2,
+            message: "Тетяна Василенко надіслав(-ла) вам запит у друзі",
+            isRead: false,
+            relatedMeetingId: null,
+            createdAt: new Date(Date.now() - 86400000).toISOString()
+        }
     ]
 };
 
@@ -362,6 +378,31 @@ function handleMockRequest(endpoint, options) {
                 return;
             }
 
+            // NOTIFICATIONS
+            if (endpoint.startsWith('/api/notifications/unread-count')) {
+                const unread = (mockDb.notifications || []).filter(n => !n.isRead).length;
+                resolve(unread);
+                return;
+            }
+            if (endpoint.startsWith('/api/notifications') && method === 'GET') {
+                const unreadOnly = endpoint.includes('unreadOnly=true');
+                const list = (mockDb.notifications || []).filter(n => unreadOnly ? !n.isRead : true);
+                resolve([...list]);
+                return;
+            }
+            if (endpoint.includes('/api/notifications/') && endpoint.endsWith('/read') && method === 'PATCH') {
+                const notifId = parseInt(endpoint.split('/')[3]);
+                const item = (mockDb.notifications || []).find(n => n.id === notifId);
+                if (item) item.isRead = true;
+                resolve(null);
+                return;
+            }
+            if (endpoint === '/api/notifications/read-all' && method === 'PATCH') {
+                (mockDb.notifications || []).forEach(n => n.isRead = true);
+                resolve(null);
+                return;
+            }
+
             resolve({ success: true });
         }, 120);
     });
@@ -478,5 +519,11 @@ export const api = {
         getById: (id) => request(`/api/users/${id}`),
         getByUsername: (username) => request(`/api/users/by-username/${username}`),
         getAll: () => request('/api/users')
+    },
+    notifications: {
+        getAll: (unreadOnly = false) => request(`/api/notifications?unreadOnly=${unreadOnly}`),
+        getUnreadCount: () => request('/api/notifications/unread-count'),
+        markAsRead: (id) => request(`/api/notifications/${id}/read`, { method: 'PATCH' }),
+        markAllAsRead: () => request('/api/notifications/read-all', { method: 'PATCH' })
     }
 };

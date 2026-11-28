@@ -1,15 +1,16 @@
 /**
  * FriendsHub Application Entry Point
  */
-import { renderNavbar, updateNavBadges } from './components/navbar.js?v=4.0';
-import { renderDashboard } from './components/dashboard.js?v=4.0';
-import { renderCommonSlots } from './components/common-slots.js?v=6.0';
-import { renderMeetings } from './components/meetings.js?v=4.0';
-import { renderAvailability } from './components/availability.js?v=4.0';
-import { renderFriends } from './components/friends.js?v=4.0';
-import { api, isAuthenticated, setAuth, setDemoMode, parseJwt } from './api.js?v=4.0';
-import { openAuthModal } from './components/auth-modal.js?v=4.0';
-import { toast } from './components/toast.js?v=4.0';
+import { renderNavbar, updateNavBadges } from './components/navbar.js?v=7.0';
+import { renderDashboard } from './components/dashboard.js?v=7.0';
+import { renderCommonSlots } from './components/common-slots.js?v=7.0';
+import { renderMeetings } from './components/meetings.js?v=7.0';
+import { renderAvailability } from './components/availability.js?v=7.0';
+import { renderFriends } from './components/friends.js?v=7.0';
+import { api, isAuthenticated, setAuth, setDemoMode, parseJwt } from './api.js?v=7.0';
+import { openAuthModal } from './components/auth-modal.js?v=7.0';
+import { toast } from './components/toast.js?v=7.0';
+import { fetchUnreadCount } from './components/notifications.js?v=7.0';
 
 let activeTab = 'dashboard';
 
@@ -62,7 +63,8 @@ async function refreshBadges() {
     try {
         const [pendingMeetings, pendingFriends] = await Promise.all([
             api.meetings.getPending().catch(() => []),
-            api.friends.getPendingRequests().catch(() => [])
+            api.friends.getPendingRequests().catch(() => []),
+            fetchUnreadCount().catch(() => 0)
         ]);
         updateNavBadges(pendingMeetings.length, pendingFriends.length);
     } catch {
