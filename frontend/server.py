@@ -6,8 +6,8 @@ import mimetypes
 import sys
 import os
 
-PORT = 5173
-BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8060")
+PORT = int(os.environ.get("PORT", 5174))
+BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8080")
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 
 # Explicitly ensure correct web MIME types
