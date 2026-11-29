@@ -28,6 +28,7 @@ public class UserIntegration {
     @Column(name = "refresh_token", nullable = false, length = 512)
     private String refreshToken;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Builder.Default
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 }

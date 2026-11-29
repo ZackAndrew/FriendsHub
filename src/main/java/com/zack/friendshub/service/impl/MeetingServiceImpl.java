@@ -416,19 +416,26 @@ public class MeetingServiceImpl implements MeetingService {
                 continue;
             }
 
-            boolean votedForWinning = p.getVotes().stream()
+            boolean votedForWinning = p.getVotes() != null && p.getVotes().stream()
                     .anyMatch(v -> v.getOption().getId().equals(winningOptionId));
 
             if (votedForWinning) {
                 p.setStatus(MeetingStatus.ACCEPTED);
-                participantsEmail.add(p.getUser().getEmail());
             } else {
-                p.setStatus(MeetingStatus.DECLINED);
+                p.setStatus(MeetingStatus.PENDING);
+            }
+            if (p.getUser() != null && p.getUser().getEmail() != null) {
+                participantsEmail.add(p.getUser().getEmail());
             }
         }
 
-        String eventId = googleCalendarService.createMeetingEvent(currentUser.getId(), meeting, participantsEmail);
-        meetingRepo.save(meeting);
+        try {
+            String eventId = googleCalendarService.createMeetingEvent(currentUser.getId(), meeting, participantsEmail);
+            meeting.setGoogleEventId(eventId);
+            meetingRepo.save(meeting);
+        } catch (Exception e) {
+            log.error("Warning: Could not create Google event for smart meeting", e);
+        }
 
         meetingParticipantRepo.saveAll(allParticipants);
 
