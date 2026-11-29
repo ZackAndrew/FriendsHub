@@ -1,16 +1,16 @@
 /**
  * FriendsHub Application Entry Point
  */
-import { renderNavbar, updateNavBadges } from './components/navbar.js?v=7.0';
-import { renderDashboard } from './components/dashboard.js?v=7.0';
-import { renderCommonSlots } from './components/common-slots.js?v=7.0';
-import { renderMeetings } from './components/meetings.js?v=7.0';
-import { renderAvailability } from './components/availability.js?v=7.0';
-import { renderFriends } from './components/friends.js?v=7.0';
-import { api, isAuthenticated, setAuth, setDemoMode, parseJwt } from './api.js?v=7.0';
-import { openAuthModal } from './components/auth-modal.js?v=7.0';
-import { toast } from './components/toast.js?v=7.0';
-import { fetchUnreadCount } from './components/notifications.js?v=7.0';
+import { renderNavbar, updateNavBadges } from './components/navbar.js?v=8.0';
+import { renderDashboard } from './components/dashboard.js?v=8.0';
+import { renderCommonSlots } from './components/common-slots.js?v=8.0';
+import { renderMeetings } from './components/meetings.js?v=8.0';
+import { renderAvailability } from './components/availability.js?v=8.0';
+import { renderFriends } from './components/friends.js?v=8.0';
+import { api, isAuthenticated, setAuth, setDemoMode, parseJwt } from './api.js?v=8.0';
+import { openAuthModal } from './components/auth-modal.js?v=8.0';
+import { toast } from './components/toast.js?v=8.0';
+import { fetchUnreadCount } from './components/notifications.js?v=8.0';
 
 let activeTab = 'dashboard';
 
@@ -124,15 +124,23 @@ async function handleUrlAuth() {
         try {
             const payload = parseJwt(token);
             if (payload && payload.sub) {
-                let user = null;
-                try {
-                    user = await api.users.getByUsername(payload.sub);
-                } catch {
-                    user = { username: payload.sub, name: payload.sub, role: 'USER' };
-                }
+                // Set initial auth state immediately so subsequent API calls include the Authorization header
+                let user = { username: payload.sub, name: payload.sub, role: 'USER' };
                 setDemoMode(false);
                 setAuth(token, user);
-                toast.success(`Вітаємо, ${user.name || user.username}! Успішний вхід через Google.`);
+
+                // Fetch full profile now that Bearer token is set
+                try {
+                    const profile = await api.users.getByUsername(payload.sub);
+                    if (profile && (profile.username || profile.name)) {
+                        user = profile;
+                        setAuth(token, user);
+                    }
+                } catch (fetchErr) {
+                    console.warn("Could not fetch full user profile, using JWT payload:", fetchErr);
+                }
+
+                toast.success(`Вітаємо, ${user.name || user.username}! Успішний вхід.`);
                 window.dispatchEvent(new CustomEvent('auth-changed'));
             }
         } catch (e) {

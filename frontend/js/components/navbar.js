@@ -1,7 +1,7 @@
-import { isAuthenticated, getCurrentUser, api, setDemoMode, getDemoMode } from '../api.js?v=7.0';
-import { openAuthModal } from './auth-modal.js?v=7.0';
-import { toast } from './toast.js?v=7.0';
-import { renderNotificationsButton, initNotifications, updateNotificationsBadge, fetchUnreadCount } from './notifications.js?v=7.0';
+import { isAuthenticated, getCurrentUser, api, setDemoMode, getDemoMode } from '../api.js?v=8.0';
+import { openAuthModal } from './auth-modal.js?v=8.0';
+import { toast } from './toast.js?v=8.0';
+import { renderNotificationsButton, initNotifications, updateNotificationsBadge, fetchUnreadCount } from './notifications.js?v=8.0';
 
 export function renderNavbar() {
     const authContainer = document.getElementById('auth-actions');
@@ -30,16 +30,20 @@ export function renderNavbar() {
     }
 
     if (isAuth && user) {
+        const displayName = user.name || user.username || 'Користувач';
+        const displayUsername = user.username ? `@${user.username}` : '';
+        const initial = (displayName || 'U')[0].toUpperCase();
+
         authContainer.innerHTML = `
             <div class="flex items-center gap-2">
                 ${renderNotificationsButton()}
                 <div class="hidden sm:block h-4 w-px bg-neutral-200 mx-0.5"></div>
                 <div class="hidden sm:flex flex-col text-right leading-tight">
-                    <span class="text-xs font-semibold text-neutral-900">${user.name || user.username}</span>
-                    <span class="text-[11px] text-neutral-500">@${user.username}</span>
+                    <span class="text-xs font-semibold text-neutral-900">${displayName}</span>
+                    ${displayUsername ? `<span class="text-[11px] text-neutral-500">${displayUsername}</span>` : ''}
                 </div>
                 <div class="w-8 h-8 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-300 flex items-center justify-center font-semibold text-xs">
-                    ${(user.name || user.username || 'U')[0].toUpperCase()}
+                    ${initial}
                 </div>
                 <button id="logout-btn" title="Вийти з акаунту" class="p-1.5 rounded-md text-neutral-500 hover:text-red-600 hover:bg-neutral-100 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>

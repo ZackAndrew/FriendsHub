@@ -150,6 +150,9 @@ async function request(endpoint, options = {}) {
         if (contentType.includes('application/json')) {
             return await response.json();
         }
+        if (endpoint.startsWith('/api/')) {
+            throw new Error('Отримано некоректну відповідь від сервера (не JSON)');
+        }
         const text = await response.text();
         return text ? { message: text } : null;
     } catch (err) {
@@ -440,6 +443,13 @@ export function getDemoMode() {
 }
 
 export function getCurrentUser() {
+    if (currentUser && !currentUser.username && !currentUser.name && authToken) {
+        const payload = parseJwt(authToken);
+        if (payload && payload.sub) {
+            currentUser = { ...currentUser, username: payload.sub, name: payload.sub, role: 'USER' };
+            localStorage.setItem('fh_user', JSON.stringify(currentUser));
+        }
+    }
     return currentUser;
 }
 

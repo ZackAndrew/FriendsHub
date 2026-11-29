@@ -10,6 +10,7 @@ import com.zack.friendshub.security.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -25,6 +26,7 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class GoogleOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final UserRepo userRepo;
@@ -60,8 +62,11 @@ public class GoogleOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
             Optional<UserIntegration> userIntegration = userIntegrationRepo.findByUserIdAndProvider(user.getId(), "GOOGLE");
 
             if (userIntegration.isPresent()) {
-                userIntegration.get().setRefreshToken(refreshToken);
-                userIntegrationRepo.save(userIntegration.get());
+                UserIntegration existing = userIntegration.get();
+                existing.setRefreshToken(refreshToken);
+                existing.setCreatedAt(LocalDateTime.now());
+                userIntegrationRepo.save(existing);
+                log.info("Updated Google integration refresh token and timestamp for user id={}", user.getId());
             } else {
                 UserIntegration newUserIntegration = UserIntegration.builder()
                         .user(user)
@@ -71,7 +76,10 @@ public class GoogleOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
                         .build();
 
                 userIntegrationRepo.save(newUserIntegration);
+                log.info("Saved new Google integration refresh token for user id={}", user.getId());
             }
+        } else {
+            log.warn("OAuth2 authorized client or refresh token is null for user id={}", user.getId());
         }
         String jwtToken = jwtUtil.generateToken(user.getUsername());
         response.sendRedirect("/?token=" + jwtToken);
