@@ -27,6 +27,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,6 +42,9 @@ public class FriendshipServiceImplTest {
     @Mock
     FriendshipMapper friendshipMapper;
 
+    @Mock
+    NotificationService notificationService;
+
     @InjectMocks
     private FriendshipServiceImpl friendshipService;
 
@@ -52,6 +56,9 @@ public class FriendshipServiceImplTest {
 
         assertThrows(SelfFriendshipRequestException.class,
                 () -> friendshipService.sendFriendshipRequest(sameId, currentUser));
+
+        verifyNoInteractions(notificationService);
+        verifyNoInteractions(userRepo);
     }
 
     @Test
