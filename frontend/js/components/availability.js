@@ -1,5 +1,9 @@
-import { api, isAuthenticated } from '../api.js?v=4.0';
-import { toast } from './toast.js?v=4.0';
+import { api, isAuthenticated } from '../api.js';
+import { toast } from './toast.js';
+import { escapeHtml, refreshIcons } from '../utils.js';
+
+// Shared between renders: the tab can be reopened before a save has finished
+let pendingSave = Promise.resolve();
 
 export async function renderAvailability(container) {
     if (!isAuthenticated()) {
@@ -22,10 +26,6 @@ export async function renderAvailability(container) {
                     </p>
                 </div>
 
-                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-100 border border-neutral-200 text-xs text-neutral-700">
-                    <i data-lucide="calendar" class="w-4 h-4 text-neutral-600"></i>
-                    <span>Синхронізація з календарем</span>
-                </div>
             </div>
 
             <!-- Routine Management Grid -->
@@ -41,7 +41,7 @@ export async function renderAvailability(container) {
                     <form id="add-routine-form" class="space-y-3.5">
                         <div>
                             <label class="block text-xs font-medium text-neutral-700 mb-1">Назва</label>
-                            <input type="text" id="routine-name" required placeholder="Наприклад: Робота або Тренування" class="w-full px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 text-xs focus:outline-none focus:border-neutral-900 transition">
+                            <input type="text" id="routine-name" required maxlength="50" placeholder="Наприклад: Робота або Тренування" class="w-full px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 text-xs focus:outline-none focus:border-neutral-900 transition">
                         </div>
 
                         <!-- Days of week selector -->
@@ -72,7 +72,7 @@ export async function renderAvailability(container) {
 
                         <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-1.5">
                             <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Додати до списку</span>
+                            <span>Додати</span>
                         </button>
                     </form>
                 </div>
@@ -85,10 +85,7 @@ export async function renderAvailability(container) {
                                 <i data-lucide="clock" class="w-4 h-4 text-neutral-600"></i>
                                 <span>Постійний графік</span>
                             </h3>
-                            <button id="save-routines-btn" class="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center gap-1.5">
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                <span>Зберегти зміни</span>
-                            </button>
+                            <span id="routines-save-state" class="text-[11px] text-neutral-500" role="status"></span>
                         </div>
 
                         <div id="routines-list" class="space-y-2.5">
@@ -97,16 +94,17 @@ export async function renderAvailability(container) {
                     </div>
 
                     <div class="mt-6 pt-4 border-t border-neutral-200 text-xs text-neutral-500">
-                        Підказка: Вільний час визначається між вашими постійними заняттями.
+                        Зміни зберігаються автоматично. Якщо кінець раніше за початок, заняття триває до наступного дня.
                     </div>
                 </div>
             </div>
         </div>
     `;
 
-    if (window.lucide) window.lucide.createIcons();
+    refreshIcons();
 
     let routines = [];
+    const listContainer = document.getElementById('routines-list');
     const dayNames = { 1: "Пн", 2: "Вт", 3: "Ср", 4: "Чт", 5: "Пт", 6: "Сб", 7: "Нд" };
 
     // Toggle days logic
@@ -135,8 +133,7 @@ export async function renderAvailability(container) {
     updateDayButtons();
 
     const renderRoutinesList = () => {
-        const listContainer = document.getElementById('routines-list');
-        if (!listContainer) return;
+        if (!listContainer.isConnected) return;
 
         if (routines.length === 0) {
             listContainer.innerHTML = `
@@ -149,7 +146,7 @@ export async function renderAvailability(container) {
         }
 
         listContainer.innerHTML = routines.map((r, idx) => {
-            const daysLabel = (r.daysOfWeek || []).sort().map(d => dayNames[d] || d).join(', ');
+            const daysLabel = [...(r.daysOfWeek || [])].sort().map(d => dayNames[d] || d).join(', ');
             return `
                 <div class="flex items-center justify-between p-3.5 rounded-lg border border-neutral-200 bg-neutral-50/50 hover:bg-neutral-50 transition">
                     <div class="flex items-center gap-3">
@@ -157,76 +154,97 @@ export async function renderAvailability(container) {
                             <i data-lucide="calendar" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <div class="text-xs font-semibold text-neutral-900">${r.name}</div>
+                            <div class="text-xs font-semibold text-neutral-900">${escapeHtml(r.name)}</div>
                             <div class="text-[11px] text-neutral-500 mt-0.5 flex items-center gap-2">
                                 <span class="px-1.5 py-0.2 rounded bg-neutral-200 text-neutral-800 font-medium">${daysLabel}</span>
-                                <span>${r.startTime.slice(0, 5)} — ${r.endTime.slice(0, 5)}</span>
+                                <span>${r.startTime.slice(0, 5)} — ${r.endTime.slice(0, 5)}${r.startTime > r.endTime ? ' (+1 день)' : ''}</span>
                             </div>
                         </div>
                     </div>
-                    <button onclick="window.removeRoutine(${idx})" class="p-1.5 text-neutral-400 hover:text-red-600 transition" title="Видалити">
+                    <button type="button" data-remove="${idx}" aria-label="Видалити" class="p-1.5 text-neutral-400 hover:text-red-600 transition" title="Видалити">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                 </div>
             `;
         }).join('');
 
-        if (window.lucide) window.lucide.createIcons();
+        refreshIcons();
     };
 
-    window.removeRoutine = (idx) => {
-        routines.splice(idx, 1);
-        renderRoutinesList();
+    const form = document.getElementById('add-routine-form');
+    const addButton = form.querySelector('button[type="submit"]');
+    const saveState = document.getElementById('routines-save-state');
+    const nameInput = document.getElementById('routine-name');
+    let busy = true;
+
+    const setBusy = (value) => {
+        busy = value;
+        addButton.disabled = value;
     };
 
-    // Load current routines
-    try {
-        const loaded = await api.routines.get();
-        routines = Array.isArray(loaded) ? loaded : [];
-        renderRoutinesList();
-    } catch {
-        routines = [
-            { name: "Робота", daysOfWeek: [1, 2, 3, 4, 5], startTime: "09:00:00", endTime: "18:00:00" },
-            { name: "Спорт", daysOfWeek: [2, 4], startTime: "19:00:00", endTime: "20:30:00" }
-        ];
-        renderRoutinesList();
-    }
+    // The server replaces the whole list, so it is saved after every change
+    const persist = async (next) => {
+        setBusy(true);
+        saveState.textContent = 'Збереження...';
+        try {
+            const saving = api.routines.save(next);
+            pendingSave = saving.catch(() => {});
+            await saving;
+            routines = next;
+            saveState.textContent = 'Збережено';
+            return true;
+        } catch (err) {
+            saveState.textContent = 'Не збережено';
+            toast.error(err.message);
+            return false;
+        } finally {
+            setBusy(false);
+            renderRoutinesList();
+        }
+    };
+
+    listContainer.onclick = (e) => {
+        const button = e.target.closest('[data-remove]');
+        if (!button || busy) return;
+        persist(routines.filter((_, i) => i !== Number(button.dataset.remove)));
+    };
 
     // Add new routine item
-    document.getElementById('add-routine-form').onsubmit = (e) => {
+    form.onsubmit = async (e) => {
         e.preventDefault();
-        const name = document.getElementById('routine-name').value.trim();
+        if (busy) return;
+
+        const name = nameInput.value.trim();
         const start = document.getElementById('routine-start').value;
         const end = document.getElementById('routine-end').value;
 
-        if (start >= end) {
-            toast.error("Час початку має бути раніше за час завершення");
+        if (!name) {
+            toast.warning('Вкажіть назву заняття');
+            return;
+        }
+        if (start === end) {
+            toast.error('Час початку та завершення не можуть збігатися');
             return;
         }
 
-        routines.push({
+        const added = await persist([...routines, {
             name,
             daysOfWeek: Array.from(selectedDays).sort(),
-            startTime: start.length === 5 ? `${start}:00` : start,
-            endTime: end.length === 5 ? `${end}:00` : end
-        });
+            startTime: `${start.slice(0, 5)}:00`,
+            endTime: `${end.slice(0, 5)}:00`
+        }]);
+        if (added) nameInput.value = '';
+    };
 
-        toast.info(`"${name}" додано. Натисніть "Зберегти зміни", щоб оновити на сервері.`);
-        document.getElementById('routine-name').value = '';
+    // Never show made-up data here: saving it would overwrite the real schedule
+    setBusy(true);
+    refreshIcons();
+    try {
+        await pendingSave;
+        routines = await api.routines.get();
+        setBusy(false);
         renderRoutinesList();
-    };
-
-    // Save all routines to backend
-    document.getElementById('save-routines-btn').onclick = async () => {
-        const btn = document.getElementById('save-routines-btn');
-        btn.disabled = true;
-        try {
-            await api.routines.save(routines);
-            toast.success("Графік збережено");
-        } catch (err) {
-            toast.error(err.message || "Помилка збереження графіка");
-        } finally {
-            btn.disabled = false;
-        }
-    };
+    } catch (err) {
+        listContainer.innerHTML = `<div class="py-8 text-center text-red-600 text-xs">${escapeHtml(err.message)}</div>`;
+    }
 }

@@ -1,5 +1,8 @@
-import { api, isAuthenticated, getCurrentUser, loginDemoUser } from '../api.js?v=4.0';
-import { openAuthModal } from './auth-modal.js?v=4.0';
+import { api, isAuthenticated, getCurrentUser, loginDemoUser } from '../api.js';
+import { openAuthModal } from './auth-modal.js';
+import { planMeetingWith } from './common-slots.js';
+import { upcomingMeetings, awaitingReply } from '../meeting-state.js';
+import { escapeHtml, toLocalDateTime, toDateInput, addDays, nextHalfHour, formatDay, formatTimeRange, plural, refreshIcons } from '../utils.js';
 
 export async function renderDashboard(container) {
     const isAuth = isAuthenticated();
@@ -54,7 +57,7 @@ export async function renderDashboard(container) {
 
         document.getElementById('hero-get-started').onclick = () => openAuthModal('register');
         document.getElementById('hero-demo').onclick = () => loginDemoUser();
-        if (window.lucide) window.lucide.createIcons();
+        refreshIcons();
         return;
     }
 
@@ -65,7 +68,7 @@ export async function renderDashboard(container) {
             <div class="bg-white rounded-xl p-6 border border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h2 class="text-xl font-bold text-neutral-900 tracking-tight">
-                        Привіт, ${user.name || user.username}
+                        Привіт, ${escapeHtml(user.name || user.username)}
                     </h2>
                     <p class="text-xs text-neutral-500 mt-1">
                         Огляд вашої активності, найближчих зустрічей та перетинів графіків.
@@ -94,14 +97,14 @@ export async function renderDashboard(container) {
                 </div>
                 <div class="bg-white p-4 rounded-xl border border-neutral-200">
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-medium text-neutral-500">Активні зустрічі</span>
+                        <span class="text-xs font-medium text-neutral-500">Майбутні зустрічі</span>
                         <i data-lucide="calendar" class="w-3.5 h-3.5 text-neutral-400"></i>
                     </div>
                     <div id="stat-meetings-count" class="text-2xl font-bold text-neutral-900">...</div>
                 </div>
                 <div class="bg-white p-4 rounded-xl border border-neutral-200">
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-medium text-neutral-500">Задані графіки</span>
+                        <span class="text-xs font-medium text-neutral-500">Постійні заняття</span>
                         <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-neutral-400"></i>
                     </div>
                     <div id="stat-avail-count" class="text-2xl font-bold text-neutral-900">...</div>
@@ -146,7 +149,7 @@ export async function renderDashboard(container) {
         </div>
     `;
 
-    if (window.lucide) window.lucide.createIcons();
+    refreshIcons();
 
     // Attach click handlers
     document.getElementById('dash-btn-find-slot').onclick = () => window.switchTab('common-slots');
@@ -159,130 +162,113 @@ export async function renderDashboard(container) {
 }
 
 async function loadDashboardData() {
+    // The user may leave the tab while data is loading
+    const list = document.getElementById('dash-common-slots-list');
+    const nextContainer = document.getElementById('dash-next-meeting');
+    const stats = ['friends', 'meetings', 'avail', 'pending'].map((name) => document.getElementById(`stat-${name}-count`));
+
     try {
-        const now = new Date(Date.now() + 5 * 60000);
-        const windowStart = now.toISOString().slice(0, 19);
-        const nextWeek = new Date(Date.now() + 7 * 86400000);
-        const windowEnd = nextWeek.toISOString().slice(0, 10) + 'T23:59:59';
-
-        const [friends, meetings, routines] = await Promise.all([
-            api.friends.getAll().catch(() => []),
-            api.meetings.getAll().catch(() => []),
-            api.routines.get().catch(() => [])
+        const [friends, meetings, routines, pending] = await Promise.all([
+            api.friends.getAll(),
+            api.meetings.getAll(),
+            api.routines.get(),
+            api.meetings.getPending()
         ]);
+        if (!list.isConnected) return;
 
-        let topSlots = [];
-        const participantUsernames = (friends || []).map(f => f.username).filter(Boolean).slice(0, 3);
-        if (participantUsernames.length > 0) {
-            topSlots = await api.availability.calculate({
-                participantNames: participantUsernames,
-                windowStart: windowStart,
-                windowEnd: windowEnd,
-                preferredDaysOfWeek: [1, 2, 3, 4, 5, 6, 7],
-                dailyStartTime: "17:00:00",
-                dailyEndTime: "22:00:00",
-                durationMinutes: 60
-            }).catch(() => []);
+        const upcoming = upcomingMeetings(meetings, getCurrentUser());
+        [friends.length, upcoming.length, routines.length, awaitingReply(pending).length].forEach((value, i) => {
+            stats[i].textContent = value;
+        });
+        renderNextMeeting(nextContainer, upcoming[0], meetings.find((m) => !m.startTime));
+
+        const participants = friends.slice(0, 3).map((f) => f.username);
+        const slots = participants.length === 0 ? [] : await api.availability.calculate({
+            participantNames: participants,
+            windowStart: toLocalDateTime(nextHalfHour(new Date())),
+            windowEnd: `${toDateInput(addDays(new Date(), 7))}T23:59:59`,
+            preferredDaysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+            dailyStartTime: '17:00:00',
+            dailyEndTime: '22:00:00',
+            durationMinutes: 60
+        });
+        if (list.isConnected) renderTopSlots(list, slots, participants);
+    } catch (err) {
+        if (!list.isConnected) return;
+        list.innerHTML = `<div class="text-center py-6 text-red-600 text-xs">${escapeHtml(err.message)}</div>`;
+        if (stats[0].textContent === '...') {
+            stats.forEach((stat) => { stat.textContent = '—'; });
+            nextContainer.innerHTML = '';
         }
-
-        const activePolls = meetings.filter(m => m.options && m.options.length > 0 && !m.startTime);
-        const finalizedMeetings = meetings.filter(m => m.startTime);
-
-        // Update stats
-        const statFriends = document.getElementById('stat-friends-count');
-        const statMeetings = document.getElementById('stat-meetings-count');
-        const statAvail = document.getElementById('stat-avail-count');
-        const statPending = document.getElementById('stat-pending-count');
-
-        if (statFriends) statFriends.innerText = friends.length;
-        if (statMeetings) statMeetings.innerText = finalizedMeetings.length;
-        if (statAvail) statAvail.innerText = routines.length;
-        if (statPending) statPending.innerText = activePolls.length;
-
-        // Render Top Common Slots
-        const slotsContainer = document.getElementById('dash-common-slots-list');
-        if (slotsContainer) {
-            if (!topSlots || topSlots.length === 0) {
-                slotsContainer.innerHTML = `
-                    <div class="text-center py-6 text-neutral-400 text-xs">
-                        Немає розрахованих слотів.<br>
-                        Перейдіть у вкладку "Підбір часу", щоб знайти варіанти для зустрічі.
-                    </div>
-                `;
-            } else {
-                slotsContainer.innerHTML = topSlots.slice(0, 3).map((slot, idx) => {
-                    const s = new Date(slot.start);
-                    const e = new Date(slot.end);
-                    const dateStr = s.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'short' });
-                    const timeStr = `${s.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${e.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
-                    
-                    return `
-                        <div class="flex items-center justify-between p-3 rounded-lg border border-neutral-200 bg-neutral-50/50 hover:bg-neutral-50 transition">
-                            <div>
-                                <div class="text-xs font-semibold text-neutral-900 capitalize">${dateStr}, ${timeStr}</div>
-                                <div class="text-[11px] text-neutral-500 mt-0.5">Збіг: ${slot.score}%</div>
-                            </div>
-                            <button onclick="window.switchTab('common-slots')" class="px-2.5 py-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition">
-                                Обрати
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-            }
-        }
-
-        // Render Next Upcoming Meeting or Poll
-        const nextMeetingContainer = document.getElementById('dash-next-meeting');
-        if (nextMeetingContainer) {
-            if (finalizedMeetings.length > 0) {
-                const nextM = finalizedMeetings[0];
-                const s = new Date(nextM.startTime);
-                const e = new Date(nextM.endTime);
-                nextMeetingContainer.innerHTML = `
-                    <div class="p-4 rounded-lg border border-neutral-200 bg-neutral-50/50">
-                        <div class="flex items-center justify-between mb-1.5">
-                            <span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Підтверджено</span>
-                            <span class="text-xs text-neutral-500">${s.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                        </div>
-                        <h4 class="text-sm font-semibold text-neutral-900 mb-1">${nextM.title}</h4>
-                        <div class="flex items-center gap-4 text-xs text-neutral-500 mt-2">
-                            <span class="flex items-center gap-1">
-                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                                ${s.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${e.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                            </span>
-                            <span class="flex items-center gap-1">
-                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                ${(nextM.participants || []).length} учасників
-                            </span>
-                        </div>
-                    </div>
-                `;
-            } else if (activePolls.length > 0) {
-                const poll = activePolls[0];
-                nextMeetingContainer.innerHTML = `
-                    <div class="p-4 rounded-lg border border-neutral-200 bg-neutral-50/50">
-                        <div class="flex items-center justify-between mb-1.5">
-                            <span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-medium">Голосування</span>
-                        </div>
-                        <h4 class="text-sm font-semibold text-neutral-900 mb-1">${poll.title}</h4>
-                        <p class="text-xs text-neutral-500 mb-3">${poll.options.length} запропонованих варіантів часу</p>
-                        <button onclick="window.switchTab('meetings')" class="px-3 py-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium transition">
-                            Переглянути
-                        </button>
-                    </div>
-                `;
-            } else {
-                nextMeetingContainer.innerHTML = `
-                    <div class="text-center py-6 text-neutral-400 text-xs">
-                        Немає запланованих зустрічей.<br>
-                        Підберіть вільний час і запропонуйте зустріч друзям.
-                    </div>
-                `;
-            }
-        }
-
-        if (window.lucide) window.lucide.createIcons();
-    } catch (e) {
-        console.error("Dashboard data load error:", e);
     }
+}
+
+function renderTopSlots(list, slots, participants) {
+    if (slots.length === 0) {
+        list.innerHTML = `
+            <div class="text-center py-6 text-neutral-400 text-xs">
+                ${participants.length === 0
+                    ? 'Додайте друзів, щоб побачити спільний вільний час.'
+                    : 'На найближчий тиждень увечері спільних вікон не знайдено.'}
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = `
+        <p class="text-[11px] text-neutral-500">Вечори на тиждень з: ${participants.map((u) => '@' + escapeHtml(u)).join(', ')}</p>
+        ${slots.map((slot, index) => `
+            <div class="flex items-center justify-between gap-2 p-3 rounded-lg border border-neutral-200 bg-neutral-50/50 hover:bg-neutral-50 transition">
+                <div>
+                    <div class="text-xs font-semibold text-neutral-900">${formatDay(slot.start, 'short')}, ${formatTimeRange(slot.start, slot.end)}</div>
+                    <div class="text-[11px] text-neutral-500 mt-0.5">Збіг: ${slot.score}%</div>
+                </div>
+                <button type="button" data-plan="${index}" class="px-2.5 py-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition">Обрати</button>
+            </div>
+        `).join('')}
+    `;
+    list.querySelectorAll('[data-plan]').forEach((button) => {
+        button.onclick = () => planMeetingWith(participants, slots[Number(button.dataset.plan)]);
+    });
+}
+
+function renderNextMeeting(container, meeting, poll) {
+    if (meeting) {
+        container.innerHTML = `
+            <div class="p-4 rounded-lg border border-neutral-200 bg-neutral-50/50">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] px-2 py-0.5 rounded-md badge-accepted font-medium">Заплановано</span>
+                    <span class="text-xs text-neutral-500">${formatDay(meeting.startTime, 'short')}</span>
+                </div>
+                <h4 class="text-sm font-semibold text-neutral-900 mb-1 break-words">${escapeHtml(meeting.title)}</h4>
+                <div class="flex items-center gap-4 text-xs text-neutral-500 mt-2">
+                    <span class="flex items-center gap-1">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        ${formatTimeRange(meeting.startTime, meeting.endTime)}
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                        ${plural(meeting.participants.length, 'учасник', 'учасники', 'учасників')}
+                    </span>
+                </div>
+            </div>
+        `;
+    } else if (poll) {
+        container.innerHTML = `
+            <div class="p-4 rounded-lg border border-neutral-200 bg-neutral-50/50">
+                <span class="inline-block mb-1.5 text-[11px] px-2 py-0.5 rounded-md badge-pending font-medium">Голосування</span>
+                <h4 class="text-sm font-semibold text-neutral-900 mb-1 break-words">${escapeHtml(poll.title)}</h4>
+                <p class="text-xs text-neutral-500 mb-3">${plural(poll.options.length, 'варіант', 'варіанти', 'варіантів')} часу</p>
+                <button type="button" onclick="window.switchTab('meetings')" class="px-3 py-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium transition">Переглянути</button>
+            </div>
+        `;
+    } else {
+        container.innerHTML = `
+            <div class="text-center py-6 text-neutral-400 text-xs">
+                Немає запланованих зустрічей.<br>
+                Підберіть вільний час і запропонуйте зустріч друзям.
+            </div>
+        `;
+    }
+    refreshIcons();
 }

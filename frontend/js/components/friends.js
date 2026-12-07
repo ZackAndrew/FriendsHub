@@ -1,5 +1,7 @@
-import { api, isAuthenticated } from '../api.js?v=4.0';
-import { toast } from './toast.js?v=4.0';
+import { api, isAuthenticated, getCurrentUser } from '../api.js';
+import { toast } from './toast.js';
+import { planMeetingWith } from './common-slots.js';
+import { escapeHtml, initialOf, plural, parseServerTimestamp, confirmDialog, refreshIcons } from '../utils.js';
 
 export async function renderFriends(container) {
     if (!isAuthenticated()) {
@@ -21,8 +23,8 @@ export async function renderFriends(container) {
                 </div>
 
                 <!-- Add Friend by ID / Username Form -->
-                <form id="add-friend-form" class="flex items-center gap-2">
-                    <input type="text" id="friend-search-input" required placeholder="Юзернейм або ID..." class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 text-xs focus:outline-none focus:border-neutral-900 transition w-56">
+                <form id="add-friend-form" class="flex items-center gap-2 w-full md:w-auto">
+                    <input type="text" id="friend-search-input" required aria-label="Юзернейм або ID" placeholder="Юзернейм або ID..." class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 text-xs focus:outline-none focus:border-neutral-900 transition flex-1 min-w-0 md:w-56">
                     <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center gap-1.5 whitespace-nowrap">
                         <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                         <span>Додати</span>
@@ -57,22 +59,23 @@ export async function renderFriends(container) {
         </div>
     `;
 
-    if (window.lucide) window.lucide.createIcons();
+    refreshIcons();
 
     const loadFriendsData = async () => {
         try {
             const [friends, pendingRequests] = await Promise.all([
-                api.friends.getAll().catch(() => []),
-                api.friends.getPendingRequests().catch(() => [])
+                api.friends.getAll(),
+                api.friends.getPendingRequests()
             ]);
 
             // Badge count
             const countBadge = document.getElementById('friends-count-badge');
-            if (countBadge) countBadge.innerText = `${friends.length} друзів`;
+            if (countBadge) countBadge.innerText = plural(friends.length, 'друг', 'друзі', 'друзів');
 
             // Pending requests
             const reqSection = document.getElementById('incoming-requests-section');
             const reqList = document.getElementById('incoming-requests-list');
+            if (!reqSection) return;
 
             if (pendingRequests && pendingRequests.length > 0) {
                 reqSection.classList.remove('hidden');
@@ -80,24 +83,24 @@ export async function renderFriends(container) {
                     <div class="flex items-center justify-between p-3 rounded-lg bg-neutral-50 border border-neutral-200">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-full bg-neutral-200 text-neutral-800 flex items-center justify-center font-medium text-xs">
-                                ${(r.requesterName || r.requesterUsername || 'U')[0].toUpperCase()}
+                                ${escapeHtml(initialOf(r.requesterName || r.requesterUsername))}
                             </div>
                             <div>
-                                <div class="text-xs font-semibold text-neutral-900">${r.requesterName || r.requesterUsername}</div>
-                                <div class="text-[11px] text-neutral-500">@${r.requesterUsername}</div>
+                                <div class="text-xs font-semibold text-neutral-900">${escapeHtml(r.requesterName || r.requesterUsername)}</div>
+                                <div class="text-[11px] text-neutral-500">@${escapeHtml(r.requesterUsername)}</div>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button onclick="window.friendRequestAction(${r.id}, 'accept')" class="p-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white transition" title="Прийняти">
+                            <button type="button" data-action="accept" data-id="${r.id}" aria-label="Прийняти" class="p-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white transition" title="Прийняти">
                                 <i data-lucide="check" class="w-3.5 h-3.5"></i>
                             </button>
-                            <button onclick="window.friendRequestAction(${r.id}, 'decline')" class="p-1.5 rounded-md text-neutral-500 hover:text-red-600 hover:bg-neutral-100 transition" title="Відхилити">
+                            <button type="button" data-action="decline" data-id="${r.id}" aria-label="Відхилити" class="p-1.5 rounded-md text-neutral-500 hover:text-red-600 hover:bg-neutral-100 transition" title="Відхилити">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
                 `).join('');
-            } else if (reqSection) {
+            } else {
                 reqSection.classList.add('hidden');
             }
 
@@ -122,88 +125,91 @@ export async function renderFriends(container) {
                             <div class="flex items-center justify-between mb-4">
                                 <div class="flex items-center gap-3">
                                     <div class="w-10 h-10 rounded-full bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-900 font-semibold text-sm">
-                                        ${(f.name || f.username || 'F')[0].toUpperCase()}
+                                        ${escapeHtml(initialOf(f.name || f.username))}
                                     </div>
                                     <div>
-                                        <h4 class="text-sm font-semibold text-neutral-900">${f.name || f.username}</h4>
-                                        <span class="text-xs text-neutral-500">@${f.username}</span>
+                                        <h4 class="text-sm font-semibold text-neutral-900">${escapeHtml(f.name || f.username)}</h4>
+                                        <span class="text-xs text-neutral-500">@${escapeHtml(f.username)}</span>
                                     </div>
                                 </div>
-                                <button onclick="window.removeFriendAction(${f.friendshipId})" class="text-neutral-400 hover:text-red-600 transition p-1" title="Видалити з друзів">
+                                <button type="button" data-action="remove" data-id="${f.friendshipId}" aria-label="Видалити з друзів" class="text-neutral-400 hover:text-red-600 transition p-1" title="Видалити з друзів">
                                     <i data-lucide="user-minus" class="w-4 h-4"></i>
                                 </button>
                             </div>
 
                             <div class="text-[11px] text-neutral-500 bg-neutral-50 p-2 rounded-lg border border-neutral-200 mb-4 flex items-center justify-between">
                                 <span>У друзях з:</span>
-                                <span class="text-neutral-700 font-medium">${new Date(f.since || Date.now()).toLocaleDateString('uk-UA')}</span>
+                                <span class="text-neutral-700 font-medium">${parseServerTimestamp(f.since)?.toLocaleDateString('uk-UA') ?? '—'}</span>
                             </div>
                         </div>
 
                         <!-- Actions -->
                         <div class="flex items-center gap-2 pt-3 border-t border-neutral-200">
-                            <button onclick="window.quickMeetFriend('${f.username}')" class="flex-1 py-1.5 px-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-1.5">
+                            <button type="button" data-action="meet" data-username="${escapeHtml(f.username)}" class="flex-1 py-1.5 px-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-1.5">
                                 <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
                                 <span>Зустрітися</span>
-                            </button>
-                            <button onclick="window.switchTab('common-slots')" class="py-1.5 px-3 rounded-lg bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium border border-neutral-300 transition" title="Підібрати час">
-                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
                 `).join('');
             }
 
-            if (window.lucide) window.lucide.createIcons();
+            refreshIcons();
         } catch (err) {
-            toast.error(err.message || "Помилка завантаження друзів");
+            const grid = document.getElementById('friends-grid');
+            if (grid) grid.innerHTML = `<div class="col-span-full py-8 text-center text-red-600 text-xs">${escapeHtml(err.message)}</div>`;
         }
     };
 
-    // Friend Request actions
-    window.friendRequestAction = async (id, action) => {
+    // The container outlives re-renders, so the handler is assigned, not added
+    container.onclick = async (e) => {
+        const button = e.target.closest('[data-action]');
+        if (!button) return;
+        const { action, username } = button.dataset;
+        const id = Number(button.dataset.id);
+
+        if (action === 'meet') return planMeetingWith([username]);
+        if (action === 'remove' && !await confirmDialog('Видалити цього користувача з друзів?', 'Видалити')) return;
+
+        button.disabled = true;
         try {
             if (action === 'accept') {
                 await api.friends.acceptRequest(id);
-                toast.success("Запит на дружбу прийнято");
-            } else {
+                toast.success('Запит на дружбу прийнято');
+            } else if (action === 'decline') {
                 await api.friends.declineRequest(id);
-                toast.info("Запит відхилено");
+                toast.info('Запит відхилено');
+            } else {
+                await api.friends.removeFriend(id);
+                toast.info('Користувача видалено з друзів');
             }
-            loadFriendsData();
+            window.dispatchEvent(new CustomEvent('data-changed'));
         } catch (err) {
-            toast.error(err.message || "Дію не вдалося виконати");
+            toast.error(err.message);
         }
-    };
-
-    window.removeFriendAction = async (friendshipId) => {
-        if (!confirm("Видалити цього користувача з друзів?")) return;
-        try {
-            await api.friends.removeFriend(friendshipId);
-            toast.info("Користувача видалено з друзів");
-            loadFriendsData();
-        } catch (err) {
-            toast.error(err.message || "Помилка видалення");
-        }
-    };
-
-    window.quickMeetFriend = (username) => {
-        window.switchTab('common-slots');
-        toast.info(`Підберіть спільний час для зустрічі з @${username}`);
+        await loadFriendsData();
     };
 
     document.getElementById('add-friend-form').onsubmit = async (e) => {
         e.preventDefault();
         const input = document.getElementById('friend-search-input');
-        const query = input.value.trim();
+        const query = input.value.trim().replace(/^@/, '');
+        if (!query) return;
+        const me = getCurrentUser();
+        if (query === me.username || query === String(me.id)) {
+            toast.warning('Не можна додати в друзі себе');
+            return;
+        }
+        const submit = e.target.querySelector('button[type="submit"]');
+        submit.disabled = true;
 
         try {
-            let targetUserId = null;
-            if (/^\d+$/.test(query)) {
-                targetUserId = parseInt(query);
-            } else {
-                const userObj = await api.users.getByUsername(query);
-                targetUserId = userObj.id;
+            let targetUserId;
+            try {
+                targetUserId = (await api.users.getByUsername(query)).id;
+            } catch (err) {
+                if (err.status !== 404 || !/^\d+$/.test(query)) throw err;
+                targetUserId = Number(query);
             }
 
             await api.friends.sendRequest(targetUserId);
@@ -211,7 +217,9 @@ export async function renderFriends(container) {
             input.value = '';
             loadFriendsData();
         } catch (err) {
-            toast.error(err.message || `Не вдалося знайти користувача "${query}"`);
+            toast.error(err.message);
+        } finally {
+            submit.disabled = false;
         }
     };
 

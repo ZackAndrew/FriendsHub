@@ -30,8 +30,9 @@
         }
     </script>
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="/css/styles.css?v=4.0">
+    <script src="https://unpkg.com/lucide@1.88.0/dist/umd/lucide.min.js"></script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -52,46 +53,46 @@
         <header class="border-b border-neutral-200 bg-white sticky top-0 z-30">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <!-- Logo & Brand -->
-                <div class="flex items-center gap-2.5 cursor-pointer" onclick="window.switchTab('dashboard')">
+                <button type="button" id="brand-link" class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-neutral-900 flex items-center justify-center text-white">
                         <i data-lucide="compass" class="w-4 h-4"></i>
                     </div>
                     <span class="text-base font-semibold tracking-tight text-neutral-900">FriendsHub</span>
-                </div>
+                </button>
 
                 <!-- Nav Links (Desktop) -->
                 <nav id="main-nav" class="hidden md:flex items-center gap-1">
-                    <button data-tab="dashboard" class="nav-btn active px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
+                    <button type="button" data-tab="dashboard" class="nav-btn active px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
                         <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
                         <span>Огляд</span>
                     </button>
-                    <button data-tab="common-slots" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
+                    <button type="button" data-tab="common-slots" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
                         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                         <span>Підбір часу</span>
                     </button>
-                    <button data-tab="meetings" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 relative">
+                    <button type="button" data-tab="meetings" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 relative">
                         <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
                         <span>Зустрічі</span>
-                        <span id="badge-pending-meetings" class="hidden text-[10px] bg-neutral-900 text-white px-1.5 py-0.2 rounded-full font-semibold">0</span>
+                        <span data-badge="meetings" class="hidden text-[10px] bg-neutral-900 text-white px-1.5 py-0.2 rounded-full font-semibold">0</span>
                     </button>
-                    <button data-tab="availability" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
+                    <button type="button" data-tab="availability" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
                         <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
                         <span>Мій графік</span>
                     </button>
-                    <button data-tab="friends" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 relative">
+                    <button type="button" data-tab="friends" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 relative">
                         <i data-lucide="users" class="w-3.5 h-3.5"></i>
                         <span>Друзі</span>
-                        <span id="badge-friend-requests" class="hidden text-[10px] bg-neutral-900 text-white px-1.5 py-0.2 rounded-full font-semibold">0</span>
+                        <span data-badge="friends" class="hidden text-[10px] bg-neutral-900 text-white px-1.5 py-0.2 rounded-full font-semibold">0</span>
                     </button>
                 </nav>
 
                 <!-- User & Mode Controls -->
                 <div class="flex items-center gap-2.5">
-                    <!-- Backend Mode Toggle -->
-                    <div id="backend-status" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-neutral-100 text-neutral-700 border border-neutral-200 cursor-pointer">
-                        <span id="backend-indicator" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span id="backend-label">Live API</span>
-                    </div>
+                    <!-- Visible only in demo mode -->
+                    <button type="button" id="demo-badge" title="Вийти з демо-режиму" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                        <span>Демо</span>
+                        <span aria-hidden="true">&times;</span>
+                    </button>
 
                     <!-- Auth actions container -->
                     <div id="auth-actions" class="flex items-center gap-2">
@@ -102,25 +103,27 @@
 
             <!-- Mobile Nav Bar -->
             <div class="md:hidden border-t border-neutral-200 bg-white px-2 py-1.5 flex justify-around">
-                <button data-tab="dashboard" class="mobile-nav-btn active flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
+                <button type="button" data-tab="dashboard" class="mobile-nav-btn active flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="layout-grid" class="w-4 h-4"></i>
                     <span>Огляд</span>
                 </button>
-                <button data-tab="common-slots" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
+                <button type="button" data-tab="common-slots" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="clock" class="w-4 h-4"></i>
                     <span>Час</span>
                 </button>
-                <button data-tab="meetings" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
+                <button type="button" data-tab="meetings" class="mobile-nav-btn relative flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="calendar" class="w-4 h-4"></i>
                     <span>Зустрічі</span>
+                    <span data-badge="meetings" class="hidden absolute -top-0.5 right-0 text-[10px] bg-neutral-900 text-white px-1.5 rounded-full font-semibold">0</span>
                 </button>
-                <button data-tab="availability" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
+                <button type="button" data-tab="availability" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="calendar-range" class="w-4 h-4"></i>
                     <span>Графік</span>
                 </button>
-                <button data-tab="friends" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
+                <button type="button" data-tab="friends" class="mobile-nav-btn relative flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="users" class="w-4 h-4"></i>
                     <span>Друзі</span>
+                    <span data-badge="friends" class="hidden absolute -top-0.5 right-0 text-[10px] bg-neutral-900 text-white px-1.5 rounded-full font-semibold">0</span>
                 </button>
             </div>
         </header>
@@ -145,6 +148,6 @@
     <div id="modal-container" class="relative z-50"></div>
 
     <!-- Application Scripts -->
-    <script type="module" src="/js/app.js?v=8.0"></script>
+    <script type="module" src="/js/app.js"></script>
 </body>
 </html>

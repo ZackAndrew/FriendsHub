@@ -1,18 +1,18 @@
 /**
- * FriendsHub Application Entry Point
+ * FriendsHub application entry point: tabs, badges, links from e-mail and OAuth.
  */
-import { renderNavbar, updateNavBadges } from './components/navbar.js?v=8.0';
-import { renderDashboard } from './components/dashboard.js?v=8.0';
-import { renderCommonSlots } from './components/common-slots.js?v=8.0';
-import { renderMeetings } from './components/meetings.js?v=8.0';
-import { renderAvailability } from './components/availability.js?v=8.0';
-import { renderFriends } from './components/friends.js?v=8.0';
-import { api, isAuthenticated, setAuth, setDemoMode, parseJwt } from './api.js?v=8.0';
-import { openAuthModal } from './components/auth-modal.js?v=8.0';
-import { toast } from './components/toast.js?v=8.0';
-import { fetchUnreadCount } from './components/notifications.js?v=8.0';
-
-let activeTab = 'dashboard';
+import { renderNavbar, updateNavBadges } from './components/navbar.js';
+import { renderDashboard } from './components/dashboard.js';
+import { renderCommonSlots } from './components/common-slots.js';
+import { renderMeetings } from './components/meetings.js';
+import { renderAvailability } from './components/availability.js';
+import { renderFriends } from './components/friends.js';
+import { api, getCurrentUser, isAuthenticated, setAuth, logout, parseJwt } from './api.js';
+import { openAuthModal } from './components/auth-modal.js';
+import { toast } from './components/toast.js';
+import { fetchUnreadCount } from './components/notifications.js';
+import { awaitingReply } from './meeting-state.js';
+import { refreshIcons } from './utils.js';
 
 const tabRenderers = {
     'dashboard': renderDashboard,
@@ -22,150 +22,124 @@ const tabRenderers = {
     'friends': renderFriends
 };
 
+const tabFromHash = () => {
+    const name = window.location.hash.slice(1);
+    return tabRenderers[name] ? name : 'dashboard';
+};
+
+let activeTab = tabFromHash();
+
 export function switchTab(tabName) {
     if (!tabRenderers[tabName]) return;
     activeTab = tabName;
 
-    // Update Desktop Nav styles
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-        const matches = btn.getAttribute('data-tab') === tabName;
+    if (tabFromHash() !== tabName) {
+        window.history.pushState({}, '', tabName === 'dashboard' ? window.location.pathname : `#${tabName}`);
+    }
+
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach((btn) => {
+        const matches = btn.dataset.tab === tabName;
         btn.classList.toggle('active', matches);
+        btn.setAttribute('aria-current', matches ? 'page' : 'false');
     });
 
-    // Update Mobile Nav styles
-    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-        const matches = btn.getAttribute('data-tab') === tabName;
-        btn.classList.toggle('active', matches);
-    });
-
-    // Hide all tab panes, show active
-    document.querySelectorAll('.tab-pane').forEach(pane => {
+    // Only the active pane keeps content, so element ids never clash between tabs
+    document.querySelectorAll('.tab-pane').forEach((pane) => {
         pane.classList.add('hidden');
+        pane.innerHTML = '';
     });
 
     const activePane = document.getElementById(`tab-${tabName}`);
-    if (activePane) {
-        activePane.classList.remove('hidden');
-        tabRenderers[tabName](activePane);
-    }
-
-    // Refresh icons
-    if (window.lucide) window.lucide.createIcons();
+    activePane.classList.remove('hidden');
+    tabRenderers[tabName](activePane);
+    refreshIcons();
 }
 
 window.switchTab = switchTab;
 
-async function refreshBadges() {
+export async function refreshBadges() {
     if (!isAuthenticated()) {
         updateNavBadges(0, 0);
         return;
     }
-    try {
-        const [pendingMeetings, pendingFriends] = await Promise.all([
-            api.meetings.getPending().catch(() => []),
-            api.friends.getPendingRequests().catch(() => []),
-            fetchUnreadCount().catch(() => 0)
-        ]);
-        updateNavBadges(pendingMeetings.length, pendingFriends.length);
-    } catch {
-        // silent
-    }
+    const [meetings, friends] = await Promise.all([
+        api.meetings.getPending().catch(() => null),
+        api.friends.getPendingRequests().catch(() => null),
+        fetchUnreadCount()
+    ]);
+    // Keep the previous numbers if the server did not answer
+    if (meetings && friends) updateNavBadges(awaitingReply(meetings).length, friends.length);
 }
 
 function initEvents() {
-    // Nav Click handlers (Desktop)
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.onclick = () => {
-            const tab = btn.getAttribute('data-tab');
-            switchTab(tab);
-        };
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach((btn) => {
+        btn.onclick = () => switchTab(btn.dataset.tab);
     });
+    document.getElementById('brand-link').onclick = () => switchTab('dashboard');
 
-    // Nav Click handlers (Mobile)
-    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-        btn.onclick = () => {
-            const tab = btn.getAttribute('data-tab');
-            switchTab(tab);
-        };
-    });
-
-    // Auth state changed listener
+    window.addEventListener('popstate', () => switchTab(tabFromHash()));
     window.addEventListener('auth-changed', () => {
         renderNavbar();
         switchTab(activeTab);
         refreshBadges();
     });
+    window.addEventListener('data-changed', refreshBadges);
+    window.addEventListener('session-expired', () => toast.warning('Сесія завершилася. Увійдіть знову.'));
 
-    // Backend mode changed listener
-    window.addEventListener('backend-mode-changed', () => {
-        renderNavbar();
-        switchTab(activeTab);
-        refreshBadges();
+    // Keep the session in step between browser tabs
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'fh_token') window.location.reload();
     });
 }
 
-async function handleUrlAuth() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token');
-    const isReset = window.location.pathname.includes('reset-password') || urlParams.get('reset') === 'true' || urlParams.has('resetToken');
-
-    if (isReset) {
-        const resetToken = urlParams.get('resetToken') || token || '';
-        if (resetToken) {
-            openAuthModal('set-new-password', resetToken);
-        } else {
-            openAuthModal('reset');
-        }
-        window.history.replaceState({}, document.title, '/');
+async function signInWithToken(token) {
+    const username = parseJwt(token)?.sub;
+    if (!username) {
+        toast.error('Не вдалося увійти через Google');
         return;
     }
+    logout();
+    setAuth(token, { username, name: username });
+    try {
+        setAuth(token, await api.users.getByUsername(username));
+    } catch (err) {
+        logout();
+        toast.error(`Не вдалося увійти через Google: ${err.message}`);
+        return;
+    }
+    const user = getCurrentUser();
+    toast.success(`Вітаємо, ${user.name || user.username}!`);
+    window.dispatchEvent(new CustomEvent('auth-changed'));
+}
 
-    if (token) {
-        try {
-            const payload = parseJwt(token);
-            if (payload && payload.sub) {
-                // Set initial auth state immediately so subsequent API calls include the Authorization header
-                let user = { username: payload.sub, name: payload.sub, role: 'USER' };
-                setDemoMode(false);
-                setAuth(token, user);
+/** Handles ?token= after Google sign-in and the password reset link from e-mail. */
+function handleUrlAuth() {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const isReset = window.location.pathname.includes('reset-password');
+    if (!token && !isReset) return;
 
-                // Fetch full profile now that Bearer token is set
-                try {
-                    const profile = await api.users.getByUsername(payload.sub);
-                    if (profile && (profile.username || profile.name)) {
-                        user = profile;
-                        setAuth(token, user);
-                    }
-                } catch (fetchErr) {
-                    console.warn("Could not fetch full user profile, using JWT payload:", fetchErr);
-                }
+    // Remove the token from the address bar and history right away
+    window.history.replaceState({}, '', '/');
 
-                toast.success(`Вітаємо, ${user.name || user.username}! Успішний вхід.`);
-                window.dispatchEvent(new CustomEvent('auth-changed'));
-            }
-        } catch (e) {
-            console.error("OAuth token process error:", e);
-            toast.error("Помилка авторизації через Google");
-        } finally {
-            window.history.replaceState({}, document.title, window.location.pathname);
-        }
+    if (isReset) {
+        openAuthModal(token ? 'set-new-password' : 'reset', token || '');
+    } else {
+        signInWithToken(token);
     }
 }
 
-// App Bootstrap
 function bootstrap() {
+    handleUrlAuth();
     renderNavbar();
     initEvents();
-    switchTab('dashboard');
+    switchTab(activeTab);
     refreshBadges();
-    handleUrlAuth();
 
-    // Periodic badge check every 30s
-    setInterval(refreshBadges, 30000);
+    setInterval(() => {
+        if (!document.hidden) refreshBadges();
+    }, 30000);
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootstrap);
-} else {
-    bootstrap();
-}
+// Module scripts run after the document has been parsed
+bootstrap();
