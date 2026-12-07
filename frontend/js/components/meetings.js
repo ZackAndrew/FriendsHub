@@ -1,277 +1,282 @@
-import { api, isAuthenticated, getCurrentUser } from '../api.js?v=4.0';
-import { toast } from './toast.js?v=4.0';
+import { api, isAuthenticated, getCurrentUser } from '../api.js';
+import { toast } from './toast.js';
+import { escapeHtml, formatDay, formatTimeRange, confirmDialog, refreshIcons } from '../utils.js';
+import { describeMeeting, sortMeetings } from '../meeting-state.js';
+
+const STATUS_LABELS = {
+    ACCEPTED: { text: 'буде', className: 'badge-accepted' },
+    DECLINED: { text: 'не буде', className: 'badge-declined' },
+    PENDING: { text: 'чекаємо', className: 'badge-pending' },
+    VOTING: { text: '', className: 'bg-neutral-100 border border-neutral-200 text-neutral-700' }
+};
+
+const primaryButton = 'flex-1 py-1.5 px-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-white font-medium text-xs transition flex items-center justify-center gap-1.5';
+const quietButton = 'ml-auto p-1.5 rounded-md text-neutral-500 hover:text-red-600 hover:bg-neutral-100 disabled:opacity-60 transition text-xs flex items-center gap-1';
+
+function participantChip(p) {
+    const status = STATUS_LABELS[p.status] || STATUS_LABELS.VOTING;
+    return `
+        <span class="px-2 py-0.5 rounded text-xs ${status.className}">
+            @${escapeHtml(p.username)}${status.text ? ` · ${status.text}` : ''}
+        </span>
+    `;
+}
+
+function optionRow(meeting, option, view) {
+    return `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-neutral-50 border border-neutral-200 text-xs">
+            <label class="flex items-center gap-2 flex-1 ${view.canVote ? 'cursor-pointer' : ''}">
+                ${view.canVote ? `<input type="checkbox" name="vote-opt-${meeting.id}" value="${option.id}" class="rounded border-neutral-300">` : ''}
+                <span>
+                    <span class="font-medium text-neutral-900">${formatDay(option.startTime, 'short')}</span>,
+                    <span class="text-neutral-600">${formatTimeRange(option.startTime, option.endTime)}</span>
+                </span>
+            </label>
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600 text-[11px]">Голосів: ${option.votesCount}</span>
+                ${view.isOrganizer ? `
+                    <button type="button" data-action="finalize" data-option="${option.id}" class="px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-white font-medium text-xs transition">Обрати</button>
+                ` : ''}
+            </div>
+        </div>
+    `;
+}
+
+function actionBar(view) {
+    const buttons = [];
+
+    if (view.canVote) {
+        buttons.push(`<button type="button" data-action="vote" class="${primaryButton}"><i data-lucide="vote" class="w-3.5 h-3.5"></i><span>Проголосувати</span></button>`);
+    }
+    if (view.canAccept) {
+        buttons.push(`<button type="button" data-action="accept" class="${primaryButton}"><i data-lucide="check" class="w-3.5 h-3.5"></i><span>${view.isDeclined ? 'Все ж прийду' : 'Прийняти'}</span></button>`);
+    }
+    if (view.hasVoted) {
+        buttons.push('<span class="text-xs text-neutral-500">Ваш голос враховано, чекаємо на організатора</span>');
+    }
+    if (view.isDeclined && !view.canAccept) {
+        buttons.push('<span class="text-xs text-neutral-500">Ви відмовилися від участі</span>');
+    }
+    if (view.isOrganizer) {
+        buttons.push(`<button type="button" data-action="cancel" class="${quietButton}"><i data-lucide="trash-2" class="w-4 h-4"></i><span>Скасувати</span></button>`);
+    } else if (view.canDecline) {
+        buttons.push(`<button type="button" data-action="decline" class="${quietButton}"><i data-lucide="x-circle" class="w-4 h-4"></i><span>Відмовитися</span></button>`);
+    }
+
+    return buttons.length
+        ? `<div class="pt-3.5 border-t border-neutral-200 flex flex-wrap items-center gap-2.5">${buttons.join('')}</div>`
+        : '';
+}
+
+function meetingCard(meeting, view) {
+    const badge = view.isPoll
+        ? { text: 'Опитування', className: 'badge-pending' }
+        : view.isPast
+            ? { text: 'Минула', className: 'bg-neutral-100 border border-neutral-200 text-neutral-600' }
+            : { text: 'Заплановано', className: 'badge-accepted' };
+
+    return `
+        <article data-meeting="${meeting.id}" class="bg-white p-5 rounded-xl border border-neutral-200 flex flex-col justify-between ${view.isPast ? 'opacity-70' : ''}">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="text-[11px] px-2 py-0.5 rounded font-medium ${badge.className}">${badge.text}</span>
+                    <span class="text-xs text-neutral-500 truncate">
+                        Організатор: <span class="text-neutral-800 font-medium">${view.isOrganizer ? 'Ви' : escapeHtml(meeting.organizerName)}</span>
+                    </span>
+                </div>
+
+                <h3 class="text-base font-semibold text-neutral-900 mb-2 break-words">${escapeHtml(meeting.title)}</h3>
+
+                <div class="mb-4">
+                    <span class="text-[11px] font-medium text-neutral-500 uppercase tracking-wider block mb-1">Учасники</span>
+                    <div class="flex flex-wrap gap-1.5">${(meeting.participants || []).map(participantChip).join('')}</div>
+                </div>
+
+                ${meeting.startTime ? `
+                    <div class="p-3 rounded-lg bg-neutral-50 border border-neutral-200 text-xs text-neutral-800 mb-4 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-md bg-white border border-neutral-200 text-neutral-700 flex items-center justify-center">
+                            <i data-lucide="calendar" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div class="font-medium text-neutral-900">${formatDay(meeting.startTime)}</div>
+                            <div class="text-neutral-500 text-[11px]">${formatTimeRange(meeting.startTime, meeting.endTime)}</div>
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${view.isPoll ? `
+                    <div class="space-y-2 mb-4">
+                        <span class="text-[11px] font-medium text-neutral-600 uppercase tracking-wider block">${view.canVote ? 'Оберіть зручні варіанти' : 'Варіанти часу'}</span>
+                        ${[...meeting.options]
+                            .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                            .map((option) => optionRow(meeting, option, view)).join('')}
+                    </div>
+                ` : ''}
+            </div>
+            ${actionBar(view)}
+        </article>
+    `;
+}
+
+const emptyState = `
+    <div class="col-span-full bg-white p-8 rounded-xl border border-neutral-200 text-center w-full max-w-sm mx-auto">
+        <div class="w-10 h-10 rounded-lg bg-neutral-100 text-neutral-700 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+        </div>
+        <h4 class="text-sm font-semibold text-neutral-900 mb-1">Немає зустрічей у цій категорії</h4>
+        <p class="text-xs text-neutral-500 mb-4">Скористайтеся підбором часу, щоб створити нове опитування.</p>
+        <button type="button" data-action="find-time" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-xs font-medium text-white transition">Підібрати час</button>
+    </div>
+`;
+
+/** Runs the server call behind a card button. Returns false if the user backed out. */
+async function runAction(action, meetingId, button) {
+    switch (action) {
+        case 'vote': {
+            const ids = Array.from(document.querySelectorAll(`input[name="vote-opt-${meetingId}"]:checked`), (cb) => Number(cb.value));
+            if (ids.length === 0) {
+                toast.warning('Оберіть хоча б один варіант для голосування');
+                return false;
+            }
+            await api.meetings.vote(meetingId, ids);
+            toast.success('Ваш голос враховано');
+            return true;
+        }
+        case 'finalize':
+            if (!await confirmDialog('Затвердити цей час? Зустріч буде зафіксована для всіх учасників.', 'Затвердити')) return false;
+            await api.meetings.finalize(meetingId, Number(button.dataset.option));
+            toast.success('Час зустрічі затверджено');
+            return true;
+        case 'accept':
+            await api.meetings.accept(meetingId);
+            toast.success('Участь підтверджено');
+            return true;
+        case 'decline':
+            if (!await confirmDialog('Відмовитися від участі в цій зустрічі?', 'Відмовитися')) return false;
+            await api.meetings.decline(meetingId);
+            toast.info('Ви відмовилися від участі');
+            return true;
+        case 'cancel':
+            if (!await confirmDialog('Скасувати цю зустріч для всіх учасників?', 'Скасувати зустріч')) return false;
+            await api.meetings.cancel(meetingId);
+            toast.info('Зустріч скасовано');
+            return true;
+        default:
+            return false;
+    }
+}
 
 export async function renderMeetings(container) {
     if (!isAuthenticated()) {
-        container.innerHTML = `
-            <div class="py-12 text-center text-neutral-500 text-sm">
-                <p>Будь ласка, увійдіть, щоб переглядати зустрічі.</p>
-            </div>
-        `;
+        container.innerHTML = '<div class="py-12 text-center text-neutral-500 text-sm">Будь ласка, увійдіть, щоб переглядати зустрічі.</div>';
         return;
     }
 
+    const subtabs = [
+        { id: 'all', label: 'Усі події', icon: 'calendar' },
+        { id: 'polls', label: 'Опитування', icon: 'vote' },
+        { id: 'finalized', label: 'Заплановані', icon: 'check-circle-2' }
+    ];
+
     container.innerHTML = `
         <div class="space-y-6">
-            <!-- Header -->
             <div class="bg-white p-6 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Зустрічі та опитування</h2>
-                    <p class="text-xs text-neutral-500 mt-1">
-                        Голосуйте за запропоновані часові слоти або переглядайте заплановані події.
-                    </p>
+                    <p class="text-xs text-neutral-500 mt-1">Голосуйте за запропоновані часові слоти або переглядайте заплановані події.</p>
                 </div>
-                <button onclick="window.switchTab('common-slots')" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center gap-1.5 self-start sm:self-auto">
+                <button type="button" data-action="find-time" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center gap-1.5 self-start sm:self-auto">
                     <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                     <span>Підібрати час</span>
                 </button>
             </div>
 
-            <!-- Subtabs Navigation -->
-            <div class="flex border-b border-neutral-200 space-x-6 text-xs font-medium">
-                <button id="subtab-all" class="pb-2.5 border-b-2 border-neutral-900 text-neutral-900 font-semibold flex items-center gap-1.5">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                    <span>Усі події</span>
-                </button>
-                <button id="subtab-polls" class="pb-2.5 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 flex items-center gap-1.5">
-                    <i data-lucide="vote" class="w-3.5 h-3.5"></i>
-                    <span>Опитування</span>
-                </button>
-                <button id="subtab-finalized" class="pb-2.5 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 flex items-center gap-1.5">
-                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                    <span>Підтверджені</span>
-                </button>
+            <div class="flex border-b border-neutral-200 space-x-6 text-xs font-medium overflow-x-auto">
+                ${subtabs.map((t) => `
+                    <button type="button" data-subtab="${t.id}" class="pb-2.5 border-b-2 flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i>
+                        <span>${t.label}</span>
+                    </button>
+                `).join('')}
             </div>
 
-            <!-- Content Area -->
             <div id="meetings-list-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="col-span-full py-12 text-center text-neutral-400 text-xs">
-                    Завантаження зустрічей...
-                </div>
+                <div class="col-span-full py-12 text-center text-neutral-400 text-xs">Завантаження зустрічей...</div>
             </div>
         </div>
     `;
 
-    if (window.lucide) window.lucide.createIcons();
-
+    const list = container.querySelector('#meetings-list-container');
     let activeSubtab = 'all';
+    let meetings = [];
+    let pendingIds = new Set();
 
-    const setSubtab = (tab) => {
-        activeSubtab = tab;
-        ['all', 'polls', 'finalized'].forEach(t => {
-            const btn = document.getElementById(`subtab-${t}`);
-            if (btn) {
-                const isActive = t === tab;
-                btn.className = `pb-2.5 border-b-2 flex items-center gap-1.5 transition ${
-                    isActive ? 'border-neutral-900 text-neutral-900 font-semibold' : 'border-transparent text-neutral-500 hover:text-neutral-900'
-                }`;
-            }
+    const draw = () => {
+        container.querySelectorAll('[data-subtab]').forEach((button) => {
+            const isActive = button.dataset.subtab === activeSubtab;
+            button.classList.toggle('border-neutral-900', isActive);
+            button.classList.toggle('text-neutral-900', isActive);
+            button.classList.toggle('font-semibold', isActive);
+            button.classList.toggle('border-transparent', !isActive);
+            button.classList.toggle('text-neutral-500', !isActive);
         });
-        loadMeetingsData();
+
+        const visible = sortMeetings(meetings).filter((m) =>
+            activeSubtab === 'all' || (activeSubtab === 'polls' ? !m.startTime : Boolean(m.startTime)));
+        const user = getCurrentUser();
+
+        list.innerHTML = visible.length
+            ? visible.map((m) => meetingCard(m, describeMeeting(m, user, pendingIds))).join('')
+            : emptyState;
+        refreshIcons();
     };
 
-    document.getElementById('subtab-all').onclick = () => setSubtab('all');
-    document.getElementById('subtab-polls').onclick = () => setSubtab('polls');
-    document.getElementById('subtab-finalized').onclick = () => setSubtab('finalized');
-
-    const loadMeetingsData = async () => {
-        const listContainer = document.getElementById('meetings-list-container');
-        listContainer.innerHTML = '<div class="col-span-full py-12 text-center text-neutral-400 text-xs">Завантаження...</div>';
-
+    const load = async () => {
         try {
-            const allMeetings = await api.meetings.getAll();
-            let filtered = allMeetings;
-
-            if (activeSubtab === 'polls') {
-                filtered = allMeetings.filter(m => m.options && m.options.length > 0 && !m.startTime);
-            } else if (activeSubtab === 'finalized') {
-                filtered = allMeetings.filter(m => m.startTime);
-            }
-
-            if (!filtered || filtered.length === 0) {
-                listContainer.innerHTML = `
-                    <div class="col-span-full bg-white p-8 rounded-xl border border-neutral-200 text-center max-w-sm mx-auto">
-                        <div class="w-10 h-10 rounded-lg bg-neutral-100 text-neutral-700 flex items-center justify-center mx-auto mb-3">
-                            <i data-lucide="calendar" class="w-5 h-5"></i>
-                        </div>
-                        <h4 class="text-sm font-semibold text-neutral-900 mb-1">Немає зустрічей у цій категорії</h4>
-                        <p class="text-xs text-neutral-500 mb-4">Скористайтеся підбором часу, щоб створити нове опитування.</p>
-                        <button onclick="window.switchTab('common-slots')" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-xs font-medium text-white transition">
-                            Підібрати час
-                        </button>
-                    </div>
-                `;
-                if (window.lucide) window.lucide.createIcons();
-                return;
-            }
-
-            const currentUser = getCurrentUser();
-
-            listContainer.innerHTML = filtered.map(m => {
-                const isOrganizer = currentUser && m.organizerId === currentUser.id;
-                const isPoll = m.options && m.options.length > 0 && !m.startTime;
-                const participantsList = m.participants || [];
-
-                return `
-                    <div class="bg-white p-5 rounded-xl border border-neutral-200 flex flex-col justify-between">
-                        <div>
-                            <!-- Header Status & Title -->
-                            <div class="flex items-center justify-between mb-3">
-                                <span class="text-[11px] px-2 py-0.5 rounded font-medium border ${
-                                    isPoll ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                }">
-                                    ${isPoll ? 'Опитування' : 'Підтверджено'}
-                                </span>
-                                <span class="text-xs text-neutral-500">
-                                    Організатор: <span class="text-neutral-800 font-medium">${isOrganizer ? 'Ви' : m.organizerName}</span>
-                                </span>
-                            </div>
-
-                            <h3 class="text-base font-semibold text-neutral-900 mb-2">${m.title}</h3>
-
-                            <!-- Participants list -->
-                            <div class="mb-4">
-                                <span class="text-[11px] font-medium text-neutral-500 uppercase tracking-wider block mb-1">Учасники</span>
-                                <div class="flex flex-wrap gap-1.5">
-                                    ${participantsList.map(p => `
-                                        <span class="px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-xs text-neutral-700">
-                                            @${p.username}
-                                        </span>
-                                    `).join('')}
-                                </div>
-                            </div>
-
-                            <!-- If Finalized: show exact date/time -->
-                            ${!isPoll && m.startTime ? `
-                                <div class="p-3 rounded-lg bg-neutral-50 border border-neutral-200 text-xs text-neutral-800 mb-4 flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-md bg-white border border-neutral-200 text-neutral-700 flex items-center justify-center font-semibold">
-                                        <i data-lucide="calendar" class="w-4 h-4"></i>
-                                    </div>
-                                    <div>
-                                        <div class="font-medium text-neutral-900 capitalize">${new Date(m.startTime).toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-                                        <div class="text-neutral-500 text-[11px]">${new Date(m.startTime).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} — ${new Date(m.endTime).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
-                                    </div>
-                                </div>
-                            ` : ''}
-
-                            <!-- If Poll: show voting options -->
-                            ${isPoll ? `
-                                <div class="space-y-2 mb-4">
-                                    <span class="text-[11px] font-medium text-neutral-600 uppercase tracking-wider block">Оберіть зручні варіанти</span>
-                                    ${m.options.map(opt => {
-                                        const s = new Date(opt.startTime);
-                                        const e = new Date(opt.endTime);
-                                        const dateStr = s.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'short' });
-                                        const timeStr = `${s.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} - ${e.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
-
-                                        return `
-                                            <div class="flex items-center justify-between p-2.5 rounded-lg bg-neutral-50 border border-neutral-200 text-xs">
-                                                <label class="flex items-center gap-2 cursor-pointer flex-1">
-                                                    <input type="checkbox" name="vote-opt-${m.id}" value="${opt.id}" class="rounded border-neutral-300 text-neutral-900 focus:ring-0">
-                                                    <div>
-                                                        <span class="font-medium text-neutral-900 capitalize">${dateStr}</span>, 
-                                                        <span class="text-neutral-600">${timeStr}</span>
-                                                    </div>
-                                                </label>
-                                                <div class="flex items-center gap-2">
-                                                    <span class="px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600 text-[11px]">
-                                                        Голосів: ${opt.votesCount}
-                                                    </span>
-                                                    ${isOrganizer ? `
-                                                        <button onclick="window.finalizeMeeting(${m.id}, ${opt.id})" class="px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition" title="Затвердити цей час">
-                                                            Обрати
-                                                        </button>
-                                                    ` : ''}
-                                                </div>
-                                            </div>
-                                        `;
-                                    }).join('')}
-                                </div>
-                            ` : ''}
-                        </div>
-
-                        <!-- Action Bar -->
-                        <div class="pt-3.5 border-t border-neutral-200 flex items-center justify-between gap-2.5">
-                            ${isPoll ? `
-                                <button onclick="window.submitVotes(${m.id})" class="flex-1 py-1.5 px-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-1.5">
-                                    <i data-lucide="vote" class="w-3.5 h-3.5"></i>
-                                    <span>Проголосувати</span>
-                                </button>
-                            ` : ''}
-
-                            ${isOrganizer ? `
-                                <button onclick="window.cancelMeeting(${m.id})" class="p-1.5 rounded-md text-neutral-400 hover:text-red-600 hover:bg-neutral-100 transition text-xs flex items-center gap-1" title="Скасувати зустріч">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    <span class="hidden sm:inline">Скасувати</span>
-                                </button>
-                            ` : `
-                                <button onclick="window.leaveMeeting(${m.id})" class="p-1.5 rounded-md text-neutral-400 hover:text-red-600 hover:bg-neutral-100 transition text-xs flex items-center gap-1">
-                                    <i data-lucide="x-circle" class="w-4 h-4"></i>
-                                    <span>Відмовитися</span>
-                                </button>
-                            `}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            if (window.lucide) window.lucide.createIcons();
+            const [all, pending] = await Promise.all([api.meetings.getAll(), api.meetings.getPending()]);
+            meetings = all;
+            pendingIds = new Set(pending.map((m) => m.id));
+            draw();
         } catch (err) {
-            listContainer.innerHTML = `<div class="text-red-600 text-xs py-4 text-center">${err.message}</div>`;
+            list.innerHTML = `
+                <div class="col-span-full text-center py-6">
+                    <p class="text-red-600 text-xs mb-3">${escapeHtml(err.message)}</p>
+                    <button type="button" data-action="retry" class="px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-medium">Спробувати ще раз</button>
+                </div>
+            `;
         }
     };
 
-    // Global action handlers
-    window.submitVotes = async (meetingId) => {
-        const checkboxes = document.querySelectorAll(`input[name="vote-opt-${meetingId}"]:checked`);
-        const selectedIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
-
-        if (selectedIds.length === 0) {
-            toast.warning("Оберіть хоча б один варіант для голосування");
+    // The container outlives re-renders, so the handler is assigned, not added
+    container.onclick = async (e) => {
+        const subtab = e.target.closest('[data-subtab]');
+        if (subtab) {
+            activeSubtab = subtab.dataset.subtab;
+            draw();
             return;
         }
 
+        const button = e.target.closest('[data-action]');
+        if (!button) return;
+        const { action } = button.dataset;
+        if (action === 'find-time') return window.switchTab('common-slots');
+        if (action === 'retry') return load();
+
+        const meetingId = Number(button.closest('[data-meeting]').dataset.meeting);
+        button.disabled = true;
         try {
-            await api.meetings.vote(meetingId, selectedIds);
-            toast.success("Ваш голос враховано");
-            loadMeetingsData();
+            if (await runAction(action, meetingId, button)) {
+                window.dispatchEvent(new CustomEvent('data-changed'));
+                await load();
+            }
         } catch (err) {
-            toast.error(err.message || "Помилка збереження голосу");
+            toast.error(err.message);
+            await load();
+        } finally {
+            button.disabled = false;
         }
     };
 
-    window.finalizeMeeting = async (meetingId, winningOptionId) => {
-        if (!confirm("Затвердити цей час для остаточної зустрічі? Усім учасникам буде зафіксовано дату.")) return;
-        try {
-            await api.meetings.finalize(meetingId, winningOptionId);
-            toast.success("Час зустрічі затверджено");
-            loadMeetingsData();
-        } catch (err) {
-            toast.error(err.message || "Помилка затвердження зустрічі");
-        }
-    };
-
-    window.cancelMeeting = async (meetingId) => {
-        if (!confirm("Скасувати цю подію?")) return;
-        try {
-            await api.meetings.cancel(meetingId);
-            toast.info("Зустріч скасовано");
-            loadMeetingsData();
-        } catch (err) {
-            toast.error(err.message || "Помилка скасування");
-        }
-    };
-
-    window.leaveMeeting = async (meetingId) => {
-        if (!confirm("Відхилити участь у цій зустрічі?")) return;
-        try {
-            await api.meetings.decline(meetingId);
-            toast.info("Ви відмовилися від участі");
-            loadMeetingsData();
-        } catch (err) {
-            toast.error(err.message || "Помилка відхилення");
-        }
-    };
-
-    loadMeetingsData();
+    refreshIcons();
+    await load();
 }

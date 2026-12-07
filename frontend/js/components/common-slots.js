@@ -1,5 +1,14 @@
-import { api, isAuthenticated } from '../api.js?v=4.0';
-import { toast } from './toast.js?v=4.0';
+import { api, isAuthenticated } from '../api.js';
+import { toast } from './toast.js';
+import { escapeHtml, toDateInput, toLocalDateTime, addDays, nextHalfHour, formatDay, formatTimeRange, confirmDialog, refreshIcons } from '../utils.js';
+
+let prefill = null;
+
+/** Open the search with these friends ticked and, optionally, for one particular slot. */
+export function planMeetingWith(usernames, slot = null) {
+    prefill = { usernames, slot };
+    window.switchTab('common-slots');
+}
 
 export async function renderCommonSlots(container) {
     if (!isAuthenticated()) {
@@ -10,17 +19,6 @@ export async function renderCommonSlots(container) {
         `;
         return;
     }
-
-    const formatDate = (date) => {
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-    };
-
-    const addDays = (baseDate, days) => {
-        return new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + days);
-    };
 
     const getIsoDay = (date) => {
         const day = date.getDay();
@@ -33,6 +31,9 @@ export async function renderCommonSlots(container) {
         const [ey, em, ed] = eStr.split('-');
         return `${sd}.${sm}.${sy} — ${ed}.${em}.${ey}`;
     };
+
+    const { usernames: preselected, slot: wantedSlot } = prefill || {};
+    prefill = null;
 
     const generate24HourOptions = (selectedTime = "09:00", isEnd = false) => {
         const options = [];
@@ -50,8 +51,8 @@ export async function renderCommonSlots(container) {
     };
 
     const today = new Date();
-    const todayStr = formatDate(today);
-    const nextWeekStr = formatDate(addDays(today, 7));
+    const todayStr = toDateInput(today);
+    const nextWeekStr = toDateInput(addDays(today, 7));
 
     container.innerHTML = `
         <div class="space-y-6">
@@ -113,11 +114,11 @@ export async function renderCommonSlots(container) {
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
                                     <label class="block text-[11px] font-medium text-neutral-500 mb-1">Початкова дата</label>
-                                    <input type="date" id="match-window-start" value="${todayStr}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
+                                    <input type="date" id="match-window-start" value="${todayStr}" min="${todayStr}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-medium text-neutral-500 mb-1">Кінцева дата</label>
-                                    <input type="date" id="match-window-end" value="${nextWeekStr}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
+                                    <input type="date" id="match-window-end" value="${nextWeekStr}" min="${todayStr}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
                                 </div>
                             </div>
                         </div>
@@ -203,7 +204,7 @@ export async function renderCommonSlots(container) {
                     <!-- Create Poll Section (hidden initially) -->
                     <div id="create-poll-section" class="hidden mt-6 pt-5 border-t border-neutral-200">
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                            <input type="text" id="poll-title-input" placeholder="Тема зустрічі (наприклад: Обговорення проекту)" class="flex-1 px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs placeholder-neutral-400 focus:outline-none focus:border-neutral-900">
+                            <input type="text" id="poll-title-input" maxlength="100" aria-label="Тема зустрічі" placeholder="Тема зустрічі (наприклад: Обговорення проекту)" class="flex-1 px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs placeholder-neutral-400 focus:outline-none focus:border-neutral-900">
                             <button id="submit-poll-btn" class="py-2 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-2 whitespace-nowrap">
                                 <i data-lucide="vote" class="w-4 h-4"></i>
                                 <span>Створити опитування</span>
@@ -215,7 +216,7 @@ export async function renderCommonSlots(container) {
         </div>
     `;
 
-    if (window.lucide) window.lucide.createIcons();
+    refreshIcons();
 
     // Preferred days selection logic
     const preferredDays = new Set([6, 7]);
@@ -309,8 +310,8 @@ export async function renderCommonSlots(container) {
         }
 
         if (sDate && eDate) {
-            document.getElementById('match-window-start').value = formatDate(sDate);
-            document.getElementById('match-window-end').value = formatDate(eDate);
+            document.getElementById('match-window-start').value = toDateInput(sDate);
+            document.getElementById('match-window-end').value = toDateInput(eDate);
             updatePresetButtons(presetKey);
         }
     };
@@ -334,168 +335,182 @@ export async function renderCommonSlots(container) {
     // Default to 7 days preset initially
     applyDatePreset('7-days');
 
-    // Load Friends into selector
-    let friendsList = [];
-    try {
-        friendsList = await api.friends.getAll();
-        const friendsContainer = document.getElementById('matcher-friends-container');
-        if (friendsList.length === 0) {
-            friendsContainer.innerHTML = '<div class="text-xs text-neutral-500 py-2">Немає доданих друзів. Додайте їх у вкладці "Друзі".</div>';
-        } else {
-            friendsContainer.innerHTML = friendsList.map((f, i) => `
-                <label class="flex items-center gap-2.5 p-2 rounded-lg bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 cursor-pointer transition">
-                    <input type="checkbox" name="match-friend" value="${f.username}" ${i === 0 ? 'checked' : ''} class="rounded border-neutral-300 text-neutral-900 focus:ring-0">
-                    <div class="text-xs">
-                        <span class="font-medium text-neutral-900">${f.name || f.username}</span>
-                        <span class="text-neutral-500">(@${f.username})</span>
-                    </div>
-                </label>
-            `).join('');
-        }
-    } catch {
-        const friendsContainer = document.getElementById('matcher-friends-container');
-        friendsContainer.innerHTML = `
-            <label class="flex items-center gap-2.5 p-2 rounded-lg bg-neutral-50 border border-neutral-200 cursor-pointer">
-                <input type="checkbox" name="match-friend" value="oleksiy_k" checked class="rounded border-neutral-300 text-neutral-900">
-                <span class="text-xs font-medium text-neutral-900">Олексій Коваленко (@oleksiy_k)</span>
-            </label>
-            <label class="flex items-center gap-2.5 p-2 rounded-lg bg-neutral-50 border border-neutral-200 cursor-pointer">
-                <input type="checkbox" name="match-friend" value="maria_s" checked class="rounded border-neutral-300 text-neutral-900">
-                <span class="text-xs font-medium text-neutral-900">Марія Сидоренко (@maria_s)</span>
-            </label>
-        `;
-    }
+    const friendsContainer = document.getElementById('matcher-friends-container');
+    const resultsContainer = document.getElementById('calculated-slots-container');
+    const pollSection = document.getElementById('create-poll-section');
+    const status = document.getElementById('match-results-status');
+    const calcButton = document.getElementById('calc-slots-btn');
+    const pollButton = document.getElementById('submit-poll-btn');
+    const titleValue = () => document.getElementById('poll-title-input').value.trim() || 'Зустріч';
 
+    // What the shown results were calculated for
     let calculatedSlots = [];
+    let calculatedFor = [];
+
+    const showMessage = (html) => {
+        resultsContainer.innerHTML = `<div class="text-center py-10 text-neutral-500 text-xs">${html}</div>`;
+        pollSection.classList.add('hidden');
+    };
+
+    const renderSlots = () => {
+        resultsContainer.innerHTML = calculatedSlots.map((slot, idx) => {
+            const allFree = slot.score === 100;
+            return `
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-lg border border-neutral-200 bg-neutral-50/50 hover:bg-neutral-50 transition">
+                    <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-[12rem]">
+                        <input type="checkbox" name="poll-slot" value="${idx}" checked class="rounded border-neutral-300" aria-label="Додати в опитування">
+                        <span>
+                            <span class="block text-xs font-semibold text-neutral-900">${formatDay(slot.start)}</span>
+                            <span class="block text-[11px] text-neutral-500 mt-0.5">${formatTimeRange(slot.start, slot.end)} &bull; Вільний час: ${slot.score}%</span>
+                        </span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] px-2 py-0.5 rounded font-medium ${allFree ? 'badge-accepted' : 'badge-pending'}">
+                            ${allFree ? 'Вільні всі' : 'Є перетини'}
+                        </span>
+                        <button type="button" data-schedule="${idx}" class="px-2.5 py-1 rounded-md bg-white hover:bg-neutral-100 border border-neutral-300 disabled:opacity-60 text-xs font-medium text-neutral-800">Призначити</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        pollSection.classList.remove('hidden');
+    };
 
     // Calculate slots click handler
-    document.getElementById('calc-slots-btn').onclick = async () => {
-        const selectedFriends = Array.from(document.querySelectorAll('input[name="match-friend"]:checked')).map(cb => cb.value);
+    calcButton.onclick = async () => {
+        const selectedFriends = Array.from(document.querySelectorAll('input[name="match-friend"]:checked'), (cb) => cb.value);
         if (selectedFriends.length === 0) {
-            toast.warning("Оберіть хоча б одного друга для зустрічі");
+            toast.warning('Оберіть хоча б одного друга для зустрічі');
             return;
         }
 
         const startVal = document.getElementById('match-window-start').value;
         const endVal = document.getElementById('match-window-end').value;
-
-        // Ensure windowStart is in the future for backend @Future validation
-        let windowStart;
-        const curDateStr = formatDate(new Date());
-        if (startVal === curDateStr) {
-            const nowPlus = new Date(Date.now() + 5 * 60000);
-            windowStart = nowPlus.toISOString().slice(0, 19);
-        } else {
-            windowStart = startVal + "T00:00:00";
+        const currentDay = toDateInput(new Date());
+        if (!startVal || !endVal || endVal < startVal || endVal < currentDay) {
+            toast.warning('Перевірте період: кінцева дата не може бути раніше за початкову чи в минулому');
+            return;
         }
-        const windowEnd = endVal + "T23:59:59";
 
-        let dailyStartTime = document.getElementById('match-daily-start').value;
-        let dailyEndTime = document.getElementById('match-daily-end').value;
-        if (dailyStartTime.length === 5) dailyStartTime += ':00';
-        if (dailyEndTime.length === 5) dailyEndTime += ':00';
+        const dailyStartTime = `${document.getElementById('match-daily-start').value}:00`;
+        const dailyEndTime = `${document.getElementById('match-daily-end').value}:00`;
+        if (dailyStartTime === dailyEndTime) {
+            toast.warning('Години «від» та «до» не можуть збігатися');
+            return;
+        }
 
-        const durationMinutes = parseInt(document.getElementById('match-duration').value);
-
-        const resultsContainer = document.getElementById('calculated-slots-container');
-        resultsContainer.innerHTML = '<div class="text-center py-10 text-neutral-500 text-xs">Розрахунок доступних варіантів...</div>';
+        calcButton.disabled = true;
+        status.textContent = '';
+        showMessage('Розрахунок доступних варіантів...');
 
         try {
             calculatedSlots = await api.availability.calculate({
                 participantNames: selectedFriends,
-                windowStart,
-                windowEnd,
+                // The backend requires a start in the future
+                windowStart: startVal <= currentDay ? toLocalDateTime(nextHalfHour(new Date())) : `${startVal}T00:00:00`,
+                windowEnd: `${endVal}T23:59:59`,
                 preferredDaysOfWeek: Array.from(preferredDays).sort(),
                 dailyStartTime,
                 dailyEndTime,
-                durationMinutes
+                durationMinutes: parseInt(document.getElementById('match-duration').value)
             });
+            calculatedFor = selectedFriends;
 
-            if (!calculatedSlots || calculatedSlots.length === 0) {
-                resultsContainer.innerHTML = `
-                    <div class="text-center py-10 text-neutral-500 text-xs">
-                        Не знайдено спільних слотів за вказаними фільтрами.<br>
-                        Спробуйте розширити години або обрати інші дні.
-                    </div>
-                `;
-                document.getElementById('create-poll-section').classList.add('hidden');
+            if (calculatedSlots.length === 0) {
+                status.textContent = 'Нічого не знайдено';
+                showMessage('Не знайдено спільних слотів за вказаними фільтрами.<br>Спробуйте розширити години або обрати інші дні.');
                 return;
             }
-
-            resultsContainer.innerHTML = calculatedSlots.map((slot, idx) => {
-                const s = new Date(slot.start);
-                const e = new Date(slot.end);
-                const dateStr = s.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' });
-                const timeStr = `${s.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} — ${e.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
-
-                let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                let badgeText = 'Вільні всі';
-
-                if (slot.score < 95 && slot.score >= 50) {
-                    badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
-                    badgeText = 'Найменш зайняті';
-                } else if (slot.score < 50) {
-                    badgeClass = 'bg-neutral-100 text-neutral-700 border-neutral-200';
-                    badgeText = 'Частковий збіг';
-                }
-
-                return `
-                    <div class="flex items-center justify-between p-3.5 rounded-lg border border-neutral-200 bg-neutral-50/50 hover:bg-neutral-50 transition">
-                        <div class="flex items-center gap-3">
-                            <div class="w-7 h-7 rounded-md bg-neutral-200 text-neutral-800 font-semibold text-xs flex items-center justify-center">
-                                ${idx + 1}
-                            </div>
-                            <div>
-                                <div class="text-xs font-semibold text-neutral-900 capitalize">${dateStr}</div>
-                                <div class="text-[11px] text-neutral-500 flex items-center gap-2 mt-0.5">
-                                    <span>${timeStr}</span>
-                                    <span>&bull;</span>
-                                    <span>Вільний час: ${slot.score}%</span>
-                                </div>
-                            </div>
-                        </div>
-                        <span class="text-[11px] px-2 py-0.5 rounded ${badgeClass} border font-medium">
-                            ${badgeText}
-                        </span>
-                    </div>
-                `;
-            }).join('');
-
-            document.getElementById('create-poll-section').classList.remove('hidden');
-            if (window.lucide) window.lucide.createIcons();
-            toast.success(`Знайдено ${calculatedSlots.length} варіанти`);
+            status.textContent = `Для: ${selectedFriends.map((u) => '@' + u).join(', ')}`;
+            renderSlots();
         } catch (err) {
-            resultsContainer.innerHTML = `<div class="text-red-600 text-xs py-4 text-center">${err.message}</div>`;
-            toast.error(err.message || "Помилка розрахунку слотів");
+            showMessage(`<span class="text-red-600">${escapeHtml(err.message)}</span>`);
+        } finally {
+            calcButton.disabled = false;
+        }
+    };
+
+    // Schedule one slot right away, without a poll
+    resultsContainer.onclick = async (e) => {
+        const button = e.target.closest('[data-schedule]');
+        if (!button) return;
+        const slot = calculatedSlots[Number(button.dataset.schedule)];
+        const title = titleValue();
+        const when = `${formatDay(slot.start)}, ${formatTimeRange(slot.start, slot.end)}`;
+        if (!await confirmDialog(`Надіслати запрошення «${title}»? Час: ${when}.`, 'Надіслати')) return;
+        if (!button.isConnected) return;
+
+        button.disabled = true;
+        try {
+            await api.meetings.createDirect({
+                title,
+                participantNames: calculatedFor,
+                startTime: slot.start,
+                endTime: slot.end
+            });
+            toast.success('Запрошення надіслано');
+            window.switchTab('meetings');
+        } catch (err) {
+            toast.error(err.message);
+            button.disabled = false;
         }
     };
 
     // Create Poll click handler
-    document.getElementById('submit-poll-btn').onclick = async () => {
-        const titleInput = document.getElementById('poll-title-input');
-        const title = titleInput.value.trim() || "Зустріч";
-        const selectedFriends = Array.from(document.querySelectorAll('input[name="match-friend"]:checked')).map(cb => cb.value);
-
-        if (calculatedSlots.length === 0) {
-            toast.warning("Спочатку розрахуйте слоти");
+    pollButton.onclick = async () => {
+        const chosen = Array.from(document.querySelectorAll('input[name="poll-slot"]:checked'), (cb) => calculatedSlots[Number(cb.value)]);
+        if (chosen.length === 0) {
+            toast.warning('Позначте хоча б один варіант часу для опитування');
             return;
         }
 
-        const btn = document.getElementById('submit-poll-btn');
-        btn.disabled = true;
-
+        pollButton.disabled = true;
         try {
             await api.meetings.propose({
-                title,
-                participantNames: selectedFriends,
-                proposedOptions: calculatedSlots
+                title: titleValue(),
+                participantNames: calculatedFor,
+                proposedOptions: chosen
             });
-            toast.success("Опитування створено, запрошення надіслано");
+            toast.success('Опитування створено, запрошення надіслано');
             window.switchTab('meetings');
         } catch (err) {
-            toast.error(err.message || "Помилка створення опитування");
+            toast.error(err.message);
         } finally {
-            btn.disabled = false;
+            pollButton.disabled = false;
         }
     };
+
+    if (wantedSlot) {
+        const date = wantedSlot.start.slice(0, 10);
+        document.getElementById('match-window-start').value = date;
+        document.getElementById('match-window-end').value = date;
+        updatePresetButtons('custom');
+        preferredDays.clear();
+        preferredDays.add(getIsoDay(new Date(wantedSlot.start)));
+        updatePreferredDaysUI();
+        document.getElementById('match-daily-start').value = wantedSlot.start.slice(11, 16);
+        document.getElementById('match-daily-end').value = wantedSlot.end.slice(11, 16);
+    }
+
+    // Load Friends into selector
+    let friends;
+    try {
+        friends = await api.friends.getAll();
+    } catch (err) {
+        friendsContainer.innerHTML = `<div class="text-xs text-red-600 py-2">${escapeHtml(err.message)}</div>`;
+        return;
+    }
+    friendsContainer.innerHTML = friends.length === 0
+        ? '<div class="text-xs text-neutral-500 py-2">Немає доданих друзів. Додайте їх у вкладці "Друзі".</div>'
+        : friends.map((f, i) => `
+            <label class="flex items-center gap-2.5 p-2 rounded-lg bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 cursor-pointer transition">
+                <input type="checkbox" name="match-friend" value="${escapeHtml(f.username)}" ${(preselected ? preselected.includes(f.username) : i === 0) ? 'checked' : ''} class="rounded border-neutral-300 text-neutral-900 focus:ring-0">
+                <div class="text-xs min-w-0 truncate">
+                    <span class="font-medium text-neutral-900">${escapeHtml(f.name || f.username)}</span>
+                    <span class="text-neutral-500">(@${escapeHtml(f.username)})</span>
+                </div>
+            </label>
+        `).join('');
+
+    if (wantedSlot && friendsContainer.isConnected) calcButton.click();
 }

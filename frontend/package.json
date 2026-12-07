@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "python server.py",
-    "start": "python server.py"
+    "start": "python server.py",
+    "test": "node --test"
   },
   "keywords": ["friendshub", "social", "calendar", "meetings"],
   "author": "FriendsHub Team",

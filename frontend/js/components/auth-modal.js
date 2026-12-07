@@ -1,13 +1,17 @@
-import { api, setAuth, loginDemoUser } from '../api.js?v=4.0';
-import { toast } from './toast.js?v=4.0';
+import { api, loginDemoUser } from '../api.js';
+import { toast } from './toast.js';
+import { escapeHtml } from '../utils.js';
+
+let closeCurrentModal = null;
 
 export function openAuthModal(defaultMode = 'login', initialToken = '') {
     const modalContainer = document.getElementById('modal-container');
     if (!modalContainer) return;
+    closeCurrentModal?.();
 
     modalContainer.innerHTML = `
         <div id="auth-backdrop" class="fixed inset-0 bg-neutral-900/40 flex items-center justify-center p-4 z-50">
-            <div class="bg-white w-full max-w-md rounded-2xl p-6 sm:p-8 shadow-lg relative border border-neutral-200">
+            <div role="dialog" aria-modal="true" aria-labelledby="auth-title" class="bg-white w-full max-w-md max-h-full overflow-y-auto rounded-2xl p-6 sm:p-8 shadow-lg relative border border-neutral-200">
                 <!-- Close Button -->
                 <button id="auth-close-btn" class="absolute top-4 right-4 text-neutral-400 hover:text-neutral-700 transition p-1" title="Закрити">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -61,19 +65,19 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
                 <form id="auth-form" class="space-y-3.5">
                     <div id="field-name" class="${defaultMode === 'login' ? 'hidden' : ''}">
                         <label class="block text-xs font-medium text-neutral-700 mb-1">Ваше ім'я</label>
-                        <input type="text" id="input-name" placeholder="Олександр Іваненко" class="w-full px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
+                        <input type="text" id="input-name" maxlength="30" autocomplete="name" placeholder="Олександр Іваненко" class="w-full px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
                     </div>
 
                     <div>
                         <label id="label-login" class="block text-xs font-medium text-neutral-700 mb-1">
                             ${defaultMode === 'login' ? 'Логін або Email' : 'Юзернейм'}
                         </label>
-                        <input type="text" id="input-username" required placeholder="alex_dev" class="w-full px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
+                        <input type="text" id="input-username" required autocomplete="username" placeholder="alex_dev" class="w-full px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
                     </div>
 
                     <div id="field-email" class="${defaultMode === 'login' ? 'hidden' : ''}">
                         <label class="block text-xs font-medium text-neutral-700 mb-1">Електронна пошта</label>
-                        <input type="email" id="input-email" placeholder="alex@gmail.com" class="w-full px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
+                        <input type="email" id="input-email" maxlength="50" autocomplete="email" placeholder="alex@gmail.com" class="w-full px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
                     </div>
 
                     <div>
@@ -84,7 +88,7 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
                             </button>
                         </div>
                         <div class="relative">
-                            <input type="password" id="input-password" required placeholder="••••••••" class="w-full px-3.5 py-2 pr-10 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
+                            <input type="password" id="input-password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2 pr-10 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
                             <button type="button" id="toggle-password-btn" class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-1.5 transition rounded-md hover:bg-neutral-100" title="Показати/приховати пароль">
                                 <i data-lucide="eye" id="toggle-password-icon" class="w-4 h-4"></i>
                             </button>
@@ -139,7 +143,7 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
                         <div>
                             <label class="block text-xs font-medium text-neutral-700 mb-1">Новий пароль</label>
                             <div class="relative">
-                                <input type="password" id="input-new-pwd" required placeholder="••••••••" class="w-full px-3.5 py-2 pr-10 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
+                                <input type="password" id="input-new-pwd" required minlength="8" autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2 pr-10 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
                                 <button type="button" id="toggle-new-pwd-btn" class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-1.5 transition rounded-md hover:bg-neutral-100" title="Показати/приховати пароль">
                                     <i data-lucide="eye" id="toggle-new-pwd-icon" class="w-4 h-4"></i>
                                 </button>
@@ -149,7 +153,7 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
                         <div>
                             <label class="block text-xs font-medium text-neutral-700 mb-1">Повторіть новий пароль</label>
                             <div class="relative">
-                                <input type="password" id="input-confirm-new-pwd" required placeholder="••••••••" class="w-full px-3.5 py-2 pr-10 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
+                                <input type="password" id="input-confirm-new-pwd" required minlength="8" autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2 pr-10 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition text-xs sm:text-sm">
                                 <button type="button" id="toggle-confirm-pwd-btn" class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-1.5 transition rounded-md hover:bg-neutral-100" title="Показати/приховати пароль">
                                     <i data-lucide="eye" id="toggle-confirm-pwd-icon" class="w-4 h-4"></i>
                                 </button>
@@ -200,6 +204,26 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
     setupPasswordToggle('toggle-password-btn', 'input-password');
     setupPasswordToggle('toggle-new-pwd-btn', 'input-new-pwd');
     setupPasswordToggle('toggle-confirm-pwd-btn', 'input-confirm-new-pwd');
+
+    const applyValidation = (isLogin) => {
+        const username = document.getElementById('input-username');
+        const password = document.getElementById('input-password');
+        const email = document.getElementById('input-email');
+
+        email.required = !isLogin;
+        password.autocomplete = isLogin ? 'current-password' : 'new-password';
+        if (isLogin) {
+            ['minlength', 'maxlength', 'pattern', 'title'].forEach((a) => username.removeAttribute(a));
+            password.removeAttribute('minlength');
+        } else {
+            username.minLength = 3;
+            username.maxLength = 30;
+            // The pattern is compiled with the "v" flag, where "-" must be escaped
+            username.pattern = String.raw`[A-Za-z0-9_.\-]+`;
+            username.title = 'Латинські літери, цифри, крапка, дефіс або підкреслення';
+            password.minLength = 8;
+        }
+    };
 
     const setMode = (mode) => {
         currentMode = mode;
@@ -264,6 +288,7 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
             document.getElementById('field-name').classList.toggle('hidden', isLogin);
             document.getElementById('field-email').classList.toggle('hidden', isLogin);
             if (forgotPasswordBtn) forgotPasswordBtn.classList.toggle('hidden', !isLogin);
+            applyValidation(isLogin);
 
             if (mainIcon) mainIcon.setAttribute('data-lucide', 'users');
         }
@@ -277,9 +302,16 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
     document.getElementById('btn-back-to-login').onclick = () => setMode('login');
     document.getElementById('btn-reset-done').onclick = () => setMode('login');
 
+    const onKeyDown = (e) => {
+        if (e.key === 'Escape') closeModal();
+    };
     const closeModal = () => {
+        document.removeEventListener('keydown', onKeyDown);
+        closeCurrentModal = null;
         modalContainer.innerHTML = '';
     };
+    closeCurrentModal = closeModal;
+    document.addEventListener('keydown', onKeyDown);
 
     document.getElementById('auth-close-btn').onclick = closeModal;
     document.getElementById('auth-backdrop').onclick = (e) => {
@@ -306,17 +338,11 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
         try {
             if (currentMode === 'login') {
                 const res = await api.auth.login({ login: username, password });
-                if (res && res.token) {
-                    setAuth(res.token, res.user);
-                }
-                toast.success(`Вітаємо, ${res.user?.name || res.user?.username || username}`);
+                toast.success(`Вітаємо, ${res.user.name || res.user.username}`);
             } else {
                 const name = document.getElementById('input-name').value.trim() || username;
                 const email = document.getElementById('input-email').value.trim();
-                const res = await api.auth.register({ username, name, email, password });
-                if (res && res.token) {
-                    setAuth(res.token, res.user);
-                }
+                await api.auth.register({ username, name: name.slice(0, 30), email, password });
                 toast.success(`Акаунт створено. Ласкаво просимо, ${name}`);
             }
             closeModal();
@@ -340,10 +366,9 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
 
         try {
             await api.auth.requestPasswordReset({ email });
-            toast.success("Посилання для відновлення надіслано на вашу пошту");
-            document.getElementById('reset-request-form').classList.add('hidden');
+                        document.getElementById('reset-request-form').classList.add('hidden');
             const successBox = document.getElementById('reset-success-box');
-            document.getElementById('reset-success-email-text').innerHTML = `Ми надіслали лист із посиланням на адресу <span class="font-semibold text-neutral-900">${email}</span>.`;
+            document.getElementById('reset-success-email-text').innerHTML = `Якщо адреса <span class="font-semibold text-neutral-900">${escapeHtml(email)}</span> зареєстрована, ми надіслали на неї лист.`;
             successBox.classList.remove('hidden');
             if (window.lucide) window.lucide.createIcons();
         } catch (err) {
@@ -366,8 +391,8 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
             return;
         }
 
-        if (pwd1.length < 6) {
-            toast.error("Пароль повинен містити щонайменше 6 символів");
+        if (pwd1.length < 8) {
+            toast.error("Пароль повинен містити щонайменше 8 символів");
             return;
         }
 
@@ -375,7 +400,7 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
         btn.classList.add('opacity-75');
 
         try {
-            await api.confirmPasswordReset({ token: activeResetToken, newPassword: pwd1 });
+            await api.auth.confirmPasswordReset({ token: activeResetToken, newPassword: pwd1 });
             toast.success("Пароль успішно змінено. Тепер ви можете увійти з новим паролем.");
             setMode('login');
             const pwdInput = document.getElementById('input-password');
@@ -388,10 +413,7 @@ export function openAuthModal(defaultMode = 'login', initialToken = '') {
         }
     };
 
-    if (defaultMode === 'set-new-password' || (defaultMode === 'reset' && initialToken)) {
-        activeResetToken = initialToken;
-        setMode('set-new-password');
-    } else if (defaultMode === 'reset') {
-        setMode('reset');
-    }
+    setMode(defaultMode);
+    const firstField = { 'set-new-password': 'input-new-pwd', reset: 'input-reset-email', register: 'input-name' }[defaultMode] || 'input-username';
+    document.getElementById(firstField).focus();
 }
