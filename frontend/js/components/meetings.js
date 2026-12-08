@@ -4,9 +4,9 @@ import { escapeHtml, formatDay, formatTimeRange, confirmDialog, refreshIcons } f
 import { describeMeeting, sortMeetings } from '../meeting-state.js';
 
 const STATUS_LABELS = {
-    ACCEPTED: { text: 'буде', className: 'badge-accepted' },
-    DECLINED: { text: 'не буде', className: 'badge-declined' },
-    PENDING: { text: 'чекаємо', className: 'badge-pending' },
+    ACCEPTED: { text: 'going', className: 'badge-accepted' },
+    DECLINED: { text: 'not going', className: 'badge-declined' },
+    PENDING: { text: 'pending', className: 'badge-pending' },
     VOTING: { text: '', className: 'bg-neutral-100 border border-neutral-200 text-neutral-700' }
 };
 
@@ -33,9 +33,9 @@ function optionRow(meeting, option, view) {
                 </span>
             </label>
             <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600 text-[11px]">Голосів: ${option.votesCount}</span>
+                <span class="px-2 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600 text-[11px]">Votes: ${option.votesCount}</span>
                 ${view.isOrganizer ? `
-                    <button type="button" data-action="finalize" data-option="${option.id}" class="px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-white font-medium text-xs transition">Обрати</button>
+                    <button type="button" data-action="finalize" data-option="${option.id}" class="px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-white font-medium text-xs transition">Choose</button>
                 ` : ''}
             </div>
         </div>
@@ -46,21 +46,21 @@ function actionBar(view) {
     const buttons = [];
 
     if (view.canVote) {
-        buttons.push(`<button type="button" data-action="vote" class="${primaryButton}"><i data-lucide="vote" class="w-3.5 h-3.5"></i><span>Проголосувати</span></button>`);
+        buttons.push(`<button type="button" data-action="vote" class="${primaryButton}"><i data-lucide="vote" class="w-3.5 h-3.5"></i><span>Vote</span></button>`);
     }
     if (view.canAccept) {
-        buttons.push(`<button type="button" data-action="accept" class="${primaryButton}"><i data-lucide="check" class="w-3.5 h-3.5"></i><span>${view.isDeclined ? 'Все ж прийду' : 'Прийняти'}</span></button>`);
+        buttons.push(`<button type="button" data-action="accept" class="${primaryButton}"><i data-lucide="check" class="w-3.5 h-3.5"></i><span>${view.isDeclined ? 'Join after all' : 'Accept'}</span></button>`);
     }
     if (view.hasVoted) {
-        buttons.push('<span class="text-xs text-neutral-500">Ваш голос враховано, чекаємо на організатора</span>');
+        buttons.push('<span class="text-xs text-neutral-500">Your vote is in, waiting for the organizer</span>');
     }
     if (view.isDeclined && !view.canAccept) {
-        buttons.push('<span class="text-xs text-neutral-500">Ви відмовилися від участі</span>');
+        buttons.push('<span class="text-xs text-neutral-500">You declined</span>');
     }
     if (view.isOrganizer) {
-        buttons.push(`<button type="button" data-action="cancel" class="${quietButton}"><i data-lucide="trash-2" class="w-4 h-4"></i><span>Скасувати</span></button>`);
+        buttons.push(`<button type="button" data-action="cancel" class="${quietButton}"><i data-lucide="trash-2" class="w-4 h-4"></i><span>Cancel</span></button>`);
     } else if (view.canDecline) {
-        buttons.push(`<button type="button" data-action="decline" class="${quietButton}"><i data-lucide="x-circle" class="w-4 h-4"></i><span>Відмовитися</span></button>`);
+        buttons.push(`<button type="button" data-action="decline" class="${quietButton}"><i data-lucide="x-circle" class="w-4 h-4"></i><span>Decline</span></button>`);
     }
 
     return buttons.length
@@ -70,10 +70,10 @@ function actionBar(view) {
 
 function meetingCard(meeting, view) {
     const badge = view.isPoll
-        ? { text: 'Опитування', className: 'badge-pending' }
+        ? { text: 'Poll', className: 'badge-pending' }
         : view.isPast
-            ? { text: 'Минула', className: 'bg-neutral-100 border border-neutral-200 text-neutral-600' }
-            : { text: 'Заплановано', className: 'badge-accepted' };
+            ? { text: 'Past', className: 'bg-neutral-100 border border-neutral-200 text-neutral-600' }
+            : { text: 'Scheduled', className: 'badge-accepted' };
 
     return `
         <article data-meeting="${meeting.id}" class="bg-white p-5 rounded-xl border border-neutral-200 flex flex-col justify-between ${view.isPast ? 'opacity-70' : ''}">
@@ -81,14 +81,14 @@ function meetingCard(meeting, view) {
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <span class="text-[11px] px-2 py-0.5 rounded font-medium ${badge.className}">${badge.text}</span>
                     <span class="text-xs text-neutral-500 truncate">
-                        Організатор: <span class="text-neutral-800 font-medium">${view.isOrganizer ? 'Ви' : escapeHtml(meeting.organizerName)}</span>
+                        Organizer: <span class="text-neutral-800 font-medium">${view.isOrganizer ? 'You' : escapeHtml(meeting.organizerName)}</span>
                     </span>
                 </div>
 
                 <h3 class="text-base font-semibold text-neutral-900 mb-2 break-words">${escapeHtml(meeting.title)}</h3>
 
                 <div class="mb-4">
-                    <span class="text-[11px] font-medium text-neutral-500 uppercase tracking-wider block mb-1">Учасники</span>
+                    <span class="text-[11px] font-medium text-neutral-500 uppercase tracking-wider block mb-1">Participants</span>
                     <div class="flex flex-wrap gap-1.5">${(meeting.participants || []).map(participantChip).join('')}</div>
                 </div>
 
@@ -106,7 +106,7 @@ function meetingCard(meeting, view) {
 
                 ${view.isPoll ? `
                     <div class="space-y-2 mb-4">
-                        <span class="text-[11px] font-medium text-neutral-600 uppercase tracking-wider block">${view.canVote ? 'Оберіть зручні варіанти' : 'Варіанти часу'}</span>
+                        <span class="text-[11px] font-medium text-neutral-600 uppercase tracking-wider block">${view.canVote ? 'Choose the times that suit you' : 'Time options'}</span>
                         ${[...meeting.options]
                             .sort((a, b) => a.startTime.localeCompare(b.startTime))
                             .map((option) => optionRow(meeting, option, view)).join('')}
@@ -123,9 +123,9 @@ const emptyState = `
         <div class="w-10 h-10 rounded-lg bg-neutral-100 text-neutral-700 flex items-center justify-center mx-auto mb-3">
             <i data-lucide="calendar" class="w-5 h-5"></i>
         </div>
-        <h4 class="text-sm font-semibold text-neutral-900 mb-1">Немає зустрічей у цій категорії</h4>
-        <p class="text-xs text-neutral-500 mb-4">Скористайтеся підбором часу, щоб створити нове опитування.</p>
-        <button type="button" data-action="find-time" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-xs font-medium text-white transition">Підібрати час</button>
+        <h4 class="text-sm font-semibold text-neutral-900 mb-1">No meetings in this category</h4>
+        <p class="text-xs text-neutral-500 mb-4">Use “Find time” to create a new poll.</p>
+        <button type="button" data-action="find-time" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-xs font-medium text-white transition">Find a time</button>
     </div>
 `;
 
@@ -135,31 +135,31 @@ async function runAction(action, meetingId, button) {
         case 'vote': {
             const ids = Array.from(document.querySelectorAll(`input[name="vote-opt-${meetingId}"]:checked`), (cb) => Number(cb.value));
             if (ids.length === 0) {
-                toast.warning('Оберіть хоча б один варіант для голосування');
+                toast.warning('Choose at least one option to vote');
                 return false;
             }
             await api.meetings.vote(meetingId, ids);
-            toast.success('Ваш голос враховано');
+            toast.success('Your vote is in');
             return true;
         }
         case 'finalize':
-            if (!await confirmDialog('Затвердити цей час? Зустріч буде зафіксована для всіх учасників.', 'Затвердити')) return false;
+            if (!await confirmDialog('Confirm this time? The meeting will be fixed for all participants.', 'Confirm')) return false;
             await api.meetings.finalize(meetingId, Number(button.dataset.option));
-            toast.success('Час зустрічі затверджено');
+            toast.success('Meeting time confirmed');
             return true;
         case 'accept':
             await api.meetings.accept(meetingId);
-            toast.success('Участь підтверджено');
+            toast.success('Attendance confirmed');
             return true;
         case 'decline':
-            if (!await confirmDialog('Відмовитися від участі в цій зустрічі?', 'Відмовитися')) return false;
+            if (!await confirmDialog('Decline this meeting?', 'Decline')) return false;
             await api.meetings.decline(meetingId);
-            toast.info('Ви відмовилися від участі');
+            toast.info('You declined');
             return true;
         case 'cancel':
-            if (!await confirmDialog('Скасувати цю зустріч для всіх учасників?', 'Скасувати зустріч')) return false;
+            if (!await confirmDialog('Cancel this meeting for everyone?', 'Cancel meeting')) return false;
             await api.meetings.cancel(meetingId);
-            toast.info('Зустріч скасовано');
+            toast.info('Meeting cancelled');
             return true;
         default:
             return false;
@@ -168,26 +168,26 @@ async function runAction(action, meetingId, button) {
 
 export async function renderMeetings(container) {
     if (!isAuthenticated()) {
-        container.innerHTML = '<div class="py-12 text-center text-neutral-500 text-sm">Будь ласка, увійдіть, щоб переглядати зустрічі.</div>';
+        container.innerHTML = '<div class="py-12 text-center text-neutral-500 text-sm">Please log in to see your meetings.</div>';
         return;
     }
 
     const subtabs = [
-        { id: 'all', label: 'Усі події', icon: 'calendar' },
-        { id: 'polls', label: 'Опитування', icon: 'vote' },
-        { id: 'finalized', label: 'Заплановані', icon: 'check-circle-2' }
+        { id: 'all', label: 'All', icon: 'calendar' },
+        { id: 'polls', label: 'Polls', icon: 'vote' },
+        { id: 'finalized', label: 'Scheduled', icon: 'check-circle-2' }
     ];
 
     container.innerHTML = `
         <div class="space-y-6">
             <div class="bg-white p-6 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Зустрічі та опитування</h2>
-                    <p class="text-xs text-neutral-500 mt-1">Голосуйте за запропоновані часові слоти або переглядайте заплановані події.</p>
+                    <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Meetings and polls</h2>
+                    <p class="text-xs text-neutral-500 mt-1">Vote for the proposed times or check what is already scheduled.</p>
                 </div>
                 <button type="button" data-action="find-time" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center gap-1.5 self-start sm:self-auto">
                     <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                    <span>Підібрати час</span>
+                    <span>Find a time</span>
                 </button>
             </div>
 
@@ -201,7 +201,7 @@ export async function renderMeetings(container) {
             </div>
 
             <div id="meetings-list-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="col-span-full py-12 text-center text-neutral-400 text-xs">Завантаження зустрічей...</div>
+                <div class="col-span-full py-12 text-center text-neutral-400 text-xs">Loading meetings...</div>
             </div>
         </div>
     `;
@@ -241,7 +241,7 @@ export async function renderMeetings(container) {
             list.innerHTML = `
                 <div class="col-span-full text-center py-6">
                     <p class="text-red-600 text-xs mb-3">${escapeHtml(err.message)}</p>
-                    <button type="button" data-action="retry" class="px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-medium">Спробувати ще раз</button>
+                    <button type="button" data-action="retry" class="px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-medium">Try again</button>
                 </div>
             `;
         }

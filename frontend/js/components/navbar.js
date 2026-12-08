@@ -12,11 +12,11 @@ export function renderNavbar() {
     demoBadge.classList.toggle('hidden', !getDemoMode());
     demoBadge.onclick = () => {
         logout();
-        toast.info('Демо-режим вимкнено');
+        toast.info('Demo mode is off');
     };
 
     if (isAuthenticated()) {
-        const displayName = user.name || user.username || 'Користувач';
+        const displayName = user.name || user.username || 'User';
 
         authContainer.innerHTML = `
             <div class="flex items-center gap-2">
@@ -29,7 +29,7 @@ export function renderNavbar() {
                 <div class="w-8 h-8 shrink-0 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-300 flex items-center justify-center font-semibold text-xs" aria-hidden="true">
                     ${escapeHtml(initialOf(displayName))}
                 </div>
-                <button type="button" id="logout-btn" title="Вийти з акаунту" aria-label="Вийти з акаунту" class="p-1.5 rounded-md text-neutral-500 hover:text-red-600 hover:bg-neutral-100 transition">
+                <button type="button" id="logout-btn" title="Log out" aria-label="Log out" class="p-1.5 rounded-md text-neutral-500 hover:text-red-600 hover:bg-neutral-100 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -39,15 +39,15 @@ export function renderNavbar() {
 
         document.getElementById('logout-btn').onclick = () => {
             logout();
-            toast.info('Ви вийшли з акаунту');
+            toast.info('You have logged out');
         };
     } else {
         authContainer.innerHTML = `
             <button type="button" id="nav-login-btn" class="px-3 py-1.5 rounded-md text-xs font-medium text-neutral-700 hover:bg-neutral-100 border border-neutral-300 transition">
-                Увійти
+                Log in
             </button>
             <button type="button" id="nav-register-btn" class="px-3 py-1.5 rounded-md text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 transition">
-                Реєстрація
+                Sign up
             </button>
         `;
 

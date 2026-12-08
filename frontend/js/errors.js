@@ -2,21 +2,21 @@
  * Turns backend error responses (English, sometimes generic) into messages for the user.
  */
 const KNOWN_ERRORS = [
-    [/^Username '(.+)' is already taken$/, 'Юзернейм «$1» уже зайнятий'],
-    [/^Email '(.+)' is already taken$/, 'Пошта «$1» уже зареєстрована'],
-    [/^Invalid username\/email or password$/, 'Неправильний логін або пароль'],
-    [/^Friendship active or pending/, 'Ви вже друзі або запит ще очікує відповіді'],
-    [/^Your previous request was declined/, 'Ваш попередній запит відхилили'],
-    [/^User cannot send friendship request to himself$/, 'Не можна додати в друзі себе'],
-    [/^User not found/, 'Користувача не знайдено'],
-    [/^You already voted$/, 'Ви вже проголосували'],
-    [/already accepted this meeting/, 'Ви вже прийняли це запрошення'],
-    [/already DECLINED/, 'Ви вже відмовилися від участі'],
-    [/^Voting for this meeting is already finished$/, 'Голосування вже завершене'],
-    [/not friends with|only to friends/i, 'Запрошувати можна лише друзів'],
-    [/^Invalid or missing token$|^Token is invalid$/, 'Посилання недійсне або вже використане'],
-    [/^Token (has|is) expired$/, 'Термін дії посилання минув'],
-    [/^Meeting not found$/, 'Зустріч не знайдено — можливо, її вже скасували']
+    [/^Username '(.+)' is already taken$/, 'Username “$1” is already taken'],
+    [/^Email '(.+)' is already taken$/, 'Email “$1” is already registered'],
+    [/^Invalid username\/email or password$/, 'Wrong login or password'],
+    [/^Friendship active or pending/, 'You are already friends or the request is still pending'],
+    [/^Your previous request was declined/, 'Your previous request was declined'],
+    [/^User cannot send friendship request to himself$/, 'You cannot add yourself as a friend'],
+    [/^User not found/, 'User not found'],
+    [/^You already voted$/, 'You have already voted'],
+    [/already accepted this meeting/, 'You have already accepted this invitation'],
+    [/already DECLINED/, 'You have already declined'],
+    [/^Voting for this meeting is already finished$/, 'Voting has already finished'],
+    [/not friends with|only to friends/i, 'You can only invite friends'],
+    [/^Invalid or missing token$|^Token is invalid$/, 'This link is invalid or has already been used'],
+    [/^Token (has|is) expired$/, 'This link has expired'],
+    [/^Meeting not found$/, 'Meeting not found — it may have been cancelled']
 ];
 
 export function errorMessage(status, serverMessage) {
@@ -28,7 +28,7 @@ export function errorMessage(status, serverMessage) {
         return serverMessage;
     }
     if (status === 502 || status === 503 || status === 504) {
-        return 'Сервер зараз недоступний. Спробуйте за хвилину.';
+        return 'The server is unavailable. Try again in a minute.';
     }
-    return `Не вдалося виконати запит (помилка ${status}). Перевірте введені дані.`;
+    return `The request failed (error ${status}). Check the data you entered.`;
 }

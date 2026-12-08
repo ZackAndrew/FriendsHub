@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uk" class="h-full bg-[#fafafa] text-neutral-900">
+<html lang="en" class="h-full bg-[#fafafa] text-neutral-900">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FriendsHub — Спільний графік та планування зустрічей</title>
+    <title>FriendsHub — shared schedules and meeting planning</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -64,24 +64,24 @@
                 <nav id="main-nav" class="hidden md:flex items-center gap-1">
                     <button type="button" data-tab="dashboard" class="nav-btn active px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
                         <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-                        <span>Огляд</span>
+                        <span>Overview</span>
                     </button>
                     <button type="button" data-tab="common-slots" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
                         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                        <span>Підбір часу</span>
+                        <span>Find time</span>
                     </button>
                     <button type="button" data-tab="meetings" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 relative">
                         <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                        <span>Зустрічі</span>
+                        <span>Meetings</span>
                         <span data-badge="meetings" class="hidden text-[10px] bg-neutral-900 text-white px-1.5 py-0.2 rounded-full font-semibold">0</span>
                     </button>
                     <button type="button" data-tab="availability" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5">
                         <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
-                        <span>Мій графік</span>
+                        <span>My schedule</span>
                     </button>
                     <button type="button" data-tab="friends" class="nav-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 relative">
                         <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                        <span>Друзі</span>
+                        <span>Friends</span>
                         <span data-badge="friends" class="hidden text-[10px] bg-neutral-900 text-white px-1.5 py-0.2 rounded-full font-semibold">0</span>
                     </button>
                 </nav>
@@ -89,8 +89,8 @@
                 <!-- User & Mode Controls -->
                 <div class="flex items-center gap-2.5">
                     <!-- Visible only in demo mode -->
-                    <button type="button" id="demo-badge" title="Вийти з демо-режиму" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
-                        <span>Демо</span>
+                    <button type="button" id="demo-badge" title="Exit demo mode" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                        <span>Demo</span>
                         <span aria-hidden="true">&times;</span>
                     </button>
 
@@ -105,24 +105,24 @@
             <div class="md:hidden border-t border-neutral-200 bg-white px-2 py-1.5 flex justify-around">
                 <button type="button" data-tab="dashboard" class="mobile-nav-btn active flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="layout-grid" class="w-4 h-4"></i>
-                    <span>Огляд</span>
+                    <span>Overview</span>
                 </button>
                 <button type="button" data-tab="common-slots" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="clock" class="w-4 h-4"></i>
-                    <span>Час</span>
+                    <span>Time</span>
                 </button>
                 <button type="button" data-tab="meetings" class="mobile-nav-btn relative flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="calendar" class="w-4 h-4"></i>
-                    <span>Зустрічі</span>
+                    <span>Meetings</span>
                     <span data-badge="meetings" class="hidden absolute -top-0.5 right-0 text-[10px] bg-neutral-900 text-white px-1.5 rounded-full font-semibold">0</span>
                 </button>
                 <button type="button" data-tab="availability" class="mobile-nav-btn flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="calendar-range" class="w-4 h-4"></i>
-                    <span>Графік</span>
+                    <span>Schedule</span>
                 </button>
                 <button type="button" data-tab="friends" class="mobile-nav-btn relative flex flex-col items-center gap-1 p-1 text-[11px] font-medium text-neutral-500">
                     <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Друзі</span>
+                    <span>Friends</span>
                     <span data-badge="friends" class="hidden absolute -top-0.5 right-0 text-[10px] bg-neutral-900 text-white px-1.5 rounded-full font-semibold">0</span>
                 </button>
             </div>
@@ -140,7 +140,7 @@
 
         <!-- Footer -->
         <footer class="border-t border-neutral-200 bg-white py-5 text-center text-xs text-neutral-500">
-            <p>FriendsHub — Спільний графік та планування зустрічей з друзями</p>
+            <p>FriendsHub — shared schedules and meeting planning with friends</p>
         </footer>
     </div>
 

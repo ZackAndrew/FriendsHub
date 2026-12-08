@@ -84,7 +84,7 @@ function initEvents() {
         refreshBadges();
     });
     window.addEventListener('data-changed', refreshBadges);
-    window.addEventListener('session-expired', () => toast.warning('Сесія завершилася. Увійдіть знову.'));
+    window.addEventListener('session-expired', () => toast.warning('Your session has expired. Please log in again.'));
 
     // Keep the session in step between browser tabs
     window.addEventListener('storage', (e) => {
@@ -95,7 +95,7 @@ function initEvents() {
 async function signInWithToken(token) {
     const username = parseJwt(token)?.sub;
     if (!username) {
-        toast.error('Не вдалося увійти через Google');
+        toast.error('Google sign-in failed');
         return;
     }
     logout();
@@ -104,11 +104,11 @@ async function signInWithToken(token) {
         setAuth(token, await api.users.getByUsername(username));
     } catch (err) {
         logout();
-        toast.error(`Не вдалося увійти через Google: ${err.message}`);
+        toast.error(`Google sign-in failed: ${err.message}`);
         return;
     }
     const user = getCurrentUser();
-    toast.success(`Вітаємо, ${user.name || user.username}!`);
+    toast.success(`Welcome, ${user.name || user.username}!`);
     window.dispatchEvent(new CustomEvent('auth-changed'));
 }
 

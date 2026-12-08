@@ -9,7 +9,7 @@ const at = (daysAhead, time) => `${toDateInput(addDays(new Date(), daysAhead))}T
 export const demoUser = {
     id: 1,
     username: 'demo_user',
-    name: 'Демо Користувач',
+    name: 'Demo User',
     email: 'demo@example.com',
     role: 'USER',
     status: 'ACTIVATED'
@@ -19,23 +19,23 @@ const participant = (userId, username, status, role = 'GUEST') => ({ userId, use
 
 const db = {
     friends: [
-        { friendshipId: 101, userId: 2, username: 'oleksiy_k', name: 'Олексій Коваленко', since: '2026-02-15T14:30:00' },
-        { friendshipId: 102, userId: 3, username: 'maria_s', name: 'Марія Сидоренко', since: '2026-03-01T09:15:00' },
-        { friendshipId: 103, userId: 4, username: 'dmytro_b', name: 'Дмитро Бойко', since: '2026-03-10T18:00:00' }
+        { friendshipId: 101, userId: 2, username: 'oleksiy_k', name: 'Oleksii Kovalenko', since: '2026-02-15T14:30:00' },
+        { friendshipId: 102, userId: 3, username: 'maria_s', name: 'Mariia Sydorenko', since: '2026-03-01T09:15:00' },
+        { friendshipId: 103, userId: 4, username: 'dmytro_b', name: 'Dmytro Boiko', since: '2026-03-10T18:00:00' }
     ],
     friendRequests: [
-        { id: 201, requesterId: 5, requesterUsername: 'tetyana_v', requesterName: 'Тетяна Василенко' }
+        { id: 201, requesterId: 5, requesterUsername: 'tetyana_v', requesterName: 'Tetiana Vasylenko' }
     ],
     routines: [
-        { name: 'Робочий графік', daysOfWeek: [1, 2, 3, 4, 5], startTime: '09:00:00', endTime: '18:00:00' },
-        { name: 'Тренування', daysOfWeek: [2, 4], startTime: '19:00:00', endTime: '20:30:00' }
+        { name: 'Work hours', daysOfWeek: [1, 2, 3, 4, 5], startTime: '09:00:00', endTime: '18:00:00' },
+        { name: 'Training', daysOfWeek: [2, 4], startTime: '19:00:00', endTime: '20:30:00' }
     ],
     meetings: [
         {
             id: 401,
-            title: 'Прогулянка та кава',
+            title: 'Walk and coffee',
             organizerId: 2,
-            organizerName: 'Олексій Коваленко',
+            organizerName: 'Oleksii Kovalenko',
             startTime: null,
             endTime: null,
             participants: [
@@ -50,9 +50,9 @@ const db = {
         },
         {
             id: 402,
-            title: 'Планування проєкту',
+            title: 'Project planning',
             organizerId: 1,
-            organizerName: 'Демо Користувач',
+            organizerName: 'Demo User',
             startTime: at(1, '16:00'),
             endTime: at(1, '17:30'),
             participants: [participant(1, 'demo_user', 'ACCEPTED', 'ORGANIZER'), participant(4, 'dmytro_b', 'ACCEPTED')],
@@ -61,7 +61,7 @@ const db = {
     ],
     voted: new Set(),
     notifications: [
-        { id: 1, message: 'Meeting request "Прогулянка та…" from oleksiy_k', isRead: false, relatedMeetingId: 401, createdAt: new Date(Date.now() - 3600000).toISOString() },
+        { id: 1, message: 'Meeting request "Walk and co…" from oleksiy_k', isRead: false, relatedMeetingId: 401, createdAt: new Date(Date.now() - 3600000).toISOString() },
         { id: 2, message: 'Friendship request from tetyana_v.', isRead: false, relatedMeetingId: null, createdAt: new Date(Date.now() - 86400000).toISOString() }
     ]
 };
@@ -188,5 +188,5 @@ export function handleDemoRequest(endpoint, options = {}) {
             return Promise.resolve(result === null ? null : structuredClone(result));
         }
     }
-    return Promise.reject(new Error('Ця дія недоступна в демо-режимі'));
+    return Promise.reject(new Error('This action is not available in demo mode'));
 }

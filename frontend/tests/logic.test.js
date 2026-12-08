@@ -21,10 +21,10 @@ test('escapeHtml neutralises markup and quotes', () => {
     assert.equal(escapeHtml(null), '');
 });
 
-test('plural picks the Ukrainian form', () => {
-    const forms = (n) => plural(n, 'друг', 'друзі', 'друзів');
-    assert.deepEqual([0, 1, 2, 5, 11, 12, 21, 22, 111].map(forms),
-        ['0 друзів', '1 друг', '2 друзі', '5 друзів', '11 друзів', '12 друзів', '21 друг', '22 друзі', '111 друзів']);
+test('plural picks singular or plural', () => {
+    const forms = (n) => plural(n, 'friend', 'friends');
+    assert.deepEqual([0, 1, 2, 21].map(forms),
+        ['0 friends', '1 friend', '2 friends', '21 friends']);
 });
 
 test('toLocalDateTime keeps wall-clock time', () => {
@@ -38,7 +38,7 @@ test('nextHalfHour always moves into the future', () => {
 });
 
 test('formatDay capitalises only the first letter', () => {
-    assert.equal(formatDay('2030-01-07T10:00:00'), 'Понеділок, 7 січня');
+    assert.equal(formatDay('2030-01-07T10:00:00'), 'Monday 7 January');
 });
 
 test('server timestamps without a zone are UTC', () => {
@@ -98,10 +98,10 @@ test('declined meetings are not upcoming', () => {
 });
 
 test('backend errors are translated', () => {
-    assert.equal(errorMessage(400, "Username 'bob' is already taken"), 'Юзернейм «bob» уже зайнятий');
-    assert.equal(errorMessage(500, 'You already voted'), 'Ви вже проголосували');
-    assert.match(errorMessage(500, 'Internal server error'), /помилка 500/);
-    assert.match(errorMessage(502), /недоступний/);
+    assert.equal(errorMessage(400, "Username 'bob' is already taken"), 'Username “bob” is already taken');
+    assert.equal(errorMessage(500, 'You already voted'), 'You have already voted');
+    assert.match(errorMessage(500, 'Internal server error'), /error 500/);
+    assert.match(errorMessage(502), /unavailable/);
 });
 
 test('ended invitations no longer wait for a reply', () => {

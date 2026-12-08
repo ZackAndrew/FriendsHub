@@ -103,7 +103,7 @@ async function request(endpoint, options = {}) {
     try {
         response = await fetch(endpoint, { ...options, headers });
     } catch {
-        throw new Error('Немає зв\'язку із сервером. Перевірте з\'єднання та спробуйте ще раз.');
+        throw new Error('Cannot reach the server. Check your connection and try again.');
     }
 
     if (response.status === 401 && token) {
@@ -112,7 +112,7 @@ async function request(endpoint, options = {}) {
             logout();
             window.dispatchEvent(new CustomEvent('session-expired'));
         }
-        throw new Error('Сесія завершилася. Увійдіть знову.');
+        throw new Error('Your session has expired. Please log in again.');
     }
 
     const text = await response.text();

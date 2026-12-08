@@ -14,7 +14,7 @@ export async function renderCommonSlots(container) {
     if (!isAuthenticated()) {
         container.innerHTML = `
             <div class="py-12 text-center text-neutral-500 text-sm">
-                <p>Будь ласка, увійдіть, щоб скористатися підбором часу.</p>
+                <p>Please log in to find a time.</p>
             </div>
         `;
         return;
@@ -45,7 +45,7 @@ export async function renderCommonSlots(container) {
             }
         }
         if (isEnd) {
-            options.push(`<option value="23:59" ${selectedTime === '23:59' || selectedTime === '24:00' ? 'selected' : ''}>23:59 (кінець доби)</option>`);
+            options.push(`<option value="23:59" ${selectedTime === '23:59' || selectedTime === '24:00' ? 'selected' : ''}>23:59 (end of day)</option>`);
         }
         return options.join('');
     };
@@ -59,9 +59,9 @@ export async function renderCommonSlots(container) {
             <!-- Header Banner -->
             <div class="bg-white p-6 rounded-xl border border-neutral-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Підбір часу для зустрічі</h2>
+                    <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Find a time to meet</h2>
                     <p class="text-xs text-neutral-500 mt-1">
-                        Оберіть друзів, період пошуку та бажаний час. Система знайде найкращі спільні вікна та дозволить створити опитування.
+                        Choose friends, a period and preferred hours. FriendsHub finds the best common slots and lets you start a poll.
                     </p>
                 </div>
             </div>
@@ -72,40 +72,40 @@ export async function renderCommonSlots(container) {
                 <div class="bg-white p-6 rounded-xl border border-neutral-200 lg:col-span-1 h-fit space-y-4">
                     <h3 class="text-sm font-semibold text-neutral-900 flex items-center gap-2 mb-2">
                         <i data-lucide="sliders" class="w-4 h-4 text-neutral-600"></i>
-                        <span>Параметри пошуку</span>
+                        <span>Search settings</span>
                     </h3>
 
                     <!-- Participants Selector -->
                     <div>
-                        <label class="block text-xs font-medium text-neutral-700 mb-2">Оберіть друзів</label>
+                        <label class="block text-xs font-medium text-neutral-700 mb-2">Choose friends</label>
                         <div id="matcher-friends-container" class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-                            <div class="text-xs text-neutral-400 py-2">Завантаження друзів...</div>
+                            <div class="text-xs text-neutral-400 py-2">Loading friends...</div>
                         </div>
                     </div>
 
                     <!-- Date Range with Quick Presets -->
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
-                            <label class="block text-xs font-medium text-neutral-700">Період пошуку</label>
+                            <label class="block text-xs font-medium text-neutral-700">Search period</label>
                             <span id="active-preset-dates-summary" class="text-[11px] text-neutral-500 font-medium"></span>
                         </div>
                         
                         <!-- Quick Presets -->
                         <div class="flex flex-wrap gap-1.5 mb-2.5" id="date-presets-container">
                             <button type="button" data-preset="this-week" class="date-preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-200 transition">
-                                Цього тижня
+                                This week
                             </button>
                             <button type="button" data-preset="next-week" class="date-preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-200 transition">
-                                Наступного тижня
+                                Next week
                             </button>
                             <button type="button" data-preset="weekend" class="date-preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-200 transition">
-                                На вихідних
+                                Weekend
                             </button>
                             <button type="button" data-preset="7-days" class="date-preset-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-neutral-900 text-white border border-neutral-900 transition">
-                                7 днів
+                                7 days
                             </button>
                             <button type="button" data-preset="custom" class="date-preset-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-200 transition">
-                                Власний період
+                                Custom
                             </button>
                         </div>
 
@@ -113,11 +113,11 @@ export async function renderCommonSlots(container) {
                         <div id="custom-date-container" class="hidden pt-1">
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label class="block text-[11px] font-medium text-neutral-500 mb-1">Початкова дата</label>
+                                    <label class="block text-[11px] font-medium text-neutral-500 mb-1">Start date</label>
                                     <input type="date" id="match-window-start" value="${todayStr}" min="${todayStr}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-medium text-neutral-500 mb-1">Кінцева дата</label>
+                                    <label class="block text-[11px] font-medium text-neutral-500 mb-1">End date</label>
                                     <input type="date" id="match-window-end" value="${nextWeekStr}" min="${todayStr}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
                                 </div>
                             </div>
@@ -126,31 +126,31 @@ export async function renderCommonSlots(container) {
 
                     <!-- Days of Week Selector -->
                     <div>
-                        <label class="block text-xs font-medium text-neutral-700 mb-2">Бажані дні тижня</label>
+                        <label class="block text-xs font-medium text-neutral-700 mb-2">Preferred days</label>
                         <div class="grid grid-cols-7 gap-1" id="match-days-selector">
-                            <button type="button" data-day="1" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Пн</button>
-                            <button type="button" data-day="2" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Вт</button>
-                            <button type="button" data-day="3" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Ср</button>
-                            <button type="button" data-day="4" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Чт</button>
-                            <button type="button" data-day="5" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Пт</button>
-                            <button type="button" data-day="6" class="match-day-btn py-1.5 text-xs font-semibold rounded-md bg-neutral-900 text-white border border-neutral-900 transition">Сб</button>
-                            <button type="button" data-day="7" class="match-day-btn py-1.5 text-xs font-semibold rounded-md bg-neutral-900 text-white border border-neutral-900 transition">Нд</button>
+                            <button type="button" data-day="1" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Mon</button>
+                            <button type="button" data-day="2" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Tue</button>
+                            <button type="button" data-day="3" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Wed</button>
+                            <button type="button" data-day="4" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Thu</button>
+                            <button type="button" data-day="5" class="match-day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Fri</button>
+                            <button type="button" data-day="6" class="match-day-btn py-1.5 text-xs font-semibold rounded-md bg-neutral-900 text-white border border-neutral-900 transition">Sat</button>
+                            <button type="button" data-day="7" class="match-day-btn py-1.5 text-xs font-semibold rounded-md bg-neutral-900 text-white border border-neutral-900 transition">Sun</button>
                         </div>
                     </div>
 
                     <!-- European 24h Time Window & Broad Duration -->
                     <div class="space-y-3">
                         <div>
-                            <label class="block text-[11px] font-medium text-neutral-600 mb-1">Години доби (24h формат)</label>
+                            <label class="block text-[11px] font-medium text-neutral-600 mb-1">Hours of the day (24h)</label>
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <span class="block text-[10px] text-neutral-400 mb-0.5">Від</span>
+                                    <span class="block text-[10px] text-neutral-400 mb-0.5">From</span>
                                     <select id="match-daily-start" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900">
                                         ${generate24HourOptions("09:00", false)}
                                     </select>
                                 </div>
                                 <div>
-                                    <span class="block text-[10px] text-neutral-400 mb-0.5">До</span>
+                                    <span class="block text-[10px] text-neutral-400 mb-0.5">To</span>
                                     <select id="match-daily-end" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900">
                                         ${generate24HourOptions("22:00", true)}
                                     </select>
@@ -159,27 +159,27 @@ export async function renderCommonSlots(container) {
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-medium text-neutral-600 mb-1">Тривалість зустрічі</label>
+                            <label class="block text-[11px] font-medium text-neutral-600 mb-1">Meeting length</label>
                             <select id="match-duration" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900">
-                                <option value="15">15 хв (коротка кава / онлайн-дзвінок)</option>
-                                <option value="30">30 хв</option>
-                                <option value="45">45 хв</option>
-                                <option value="60" selected>1 година</option>
-                                <option value="90">1.5 години</option>
-                                <option value="120">2 години</option>
-                                <option value="150">2.5 години</option>
-                                <option value="180">3 години</option>
-                                <option value="240">4 години (півдня)</option>
-                                <option value="300">5 годин</option>
-                                <option value="360">6 годин</option>
-                                <option value="480">8 годин (весь день)</option>
+                                <option value="15">15 min (quick coffee / online call)</option>
+                                <option value="30">30 min</option>
+                                <option value="45">45 min</option>
+                                <option value="60" selected>1 hour</option>
+                                <option value="90">1.5 hours</option>
+                                <option value="120">2 hours</option>
+                                <option value="150">2.5 hours</option>
+                                <option value="180">3 hours</option>
+                                <option value="240">4 hours (half a day)</option>
+                                <option value="300">5 hours</option>
+                                <option value="360">6 hours</option>
+                                <option value="480">8 hours (all day)</option>
                             </select>
                         </div>
                     </div>
 
                     <button id="calc-slots-btn" class="w-full py-2.5 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-2">
                         <i data-lucide="search" class="w-4 h-4"></i>
-                        <span>Знайти оптимальні слоти</span>
+                        <span>Find the best slots</span>
                     </button>
                 </div>
 
@@ -189,14 +189,14 @@ export async function renderCommonSlots(container) {
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-sm font-semibold text-neutral-900 flex items-center gap-2">
                                 <i data-lucide="list" class="w-4 h-4 text-neutral-600"></i>
-                                <span>Знайдені варіанти</span>
+                                <span>Results</span>
                             </h3>
-                            <span id="match-results-status" class="text-xs text-neutral-500">Оберіть параметри та натисніть пошук</span>
+                            <span id="match-results-status" class="text-xs text-neutral-500">Set the filters and search</span>
                         </div>
 
                         <div id="calculated-slots-container" class="space-y-2.5">
                             <div class="text-center py-12 text-neutral-400 text-xs">
-                                Оберіть друзів та натисніть кнопку "Знайти оптимальні слоти" для розрахунку.
+                                Choose friends and press "Find the best slots".
                             </div>
                         </div>
                     </div>
@@ -204,10 +204,10 @@ export async function renderCommonSlots(container) {
                     <!-- Create Poll Section (hidden initially) -->
                     <div id="create-poll-section" class="hidden mt-6 pt-5 border-t border-neutral-200">
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                            <input type="text" id="poll-title-input" maxlength="100" aria-label="Тема зустрічі" placeholder="Тема зустрічі (наприклад: Обговорення проекту)" class="flex-1 px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs placeholder-neutral-400 focus:outline-none focus:border-neutral-900">
+                            <input type="text" id="poll-title-input" maxlength="100" aria-label="Meeting topic" placeholder="Meeting topic (for example: Project discussion)" class="flex-1 px-3.5 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs placeholder-neutral-400 focus:outline-none focus:border-neutral-900">
                             <button id="submit-poll-btn" class="py-2 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-2 whitespace-nowrap">
                                 <i data-lucide="vote" class="w-4 h-4"></i>
-                                <span>Створити опитування</span>
+                                <span>Create poll</span>
                             </button>
                         </div>
                     </div>
@@ -341,7 +341,7 @@ export async function renderCommonSlots(container) {
     const status = document.getElementById('match-results-status');
     const calcButton = document.getElementById('calc-slots-btn');
     const pollButton = document.getElementById('submit-poll-btn');
-    const titleValue = () => document.getElementById('poll-title-input').value.trim() || 'Зустріч';
+    const titleValue = () => document.getElementById('poll-title-input').value.trim() || 'Meeting';
 
     // What the shown results were calculated for
     let calculatedSlots = [];
@@ -358,17 +358,17 @@ export async function renderCommonSlots(container) {
             return `
                 <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-lg border border-neutral-200 bg-neutral-50/50 hover:bg-neutral-50 transition">
                     <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-[12rem]">
-                        <input type="checkbox" name="poll-slot" value="${idx}" checked class="rounded border-neutral-300" aria-label="Додати в опитування">
+                        <input type="checkbox" name="poll-slot" value="${idx}" checked class="rounded border-neutral-300" aria-label="Include in the poll">
                         <span>
                             <span class="block text-xs font-semibold text-neutral-900">${formatDay(slot.start)}</span>
-                            <span class="block text-[11px] text-neutral-500 mt-0.5">${formatTimeRange(slot.start, slot.end)} &bull; Вільний час: ${slot.score}%</span>
+                            <span class="block text-[11px] text-neutral-500 mt-0.5">${formatTimeRange(slot.start, slot.end)} &bull; Free time: ${slot.score}%</span>
                         </span>
                     </label>
                     <div class="flex items-center gap-2">
                         <span class="text-[11px] px-2 py-0.5 rounded font-medium ${allFree ? 'badge-accepted' : 'badge-pending'}">
-                            ${allFree ? 'Вільні всі' : 'Є перетини'}
+                            ${allFree ? 'Everyone is free' : 'Some overlap'}
                         </span>
-                        <button type="button" data-schedule="${idx}" class="px-2.5 py-1 rounded-md bg-white hover:bg-neutral-100 border border-neutral-300 disabled:opacity-60 text-xs font-medium text-neutral-800">Призначити</button>
+                        <button type="button" data-schedule="${idx}" class="px-2.5 py-1 rounded-md bg-white hover:bg-neutral-100 border border-neutral-300 disabled:opacity-60 text-xs font-medium text-neutral-800">Schedule</button>
                     </div>
                 </div>
             `;
@@ -380,7 +380,7 @@ export async function renderCommonSlots(container) {
     calcButton.onclick = async () => {
         const selectedFriends = Array.from(document.querySelectorAll('input[name="match-friend"]:checked'), (cb) => cb.value);
         if (selectedFriends.length === 0) {
-            toast.warning('Оберіть хоча б одного друга для зустрічі');
+            toast.warning('Choose at least one friend');
             return;
         }
 
@@ -388,20 +388,20 @@ export async function renderCommonSlots(container) {
         const endVal = document.getElementById('match-window-end').value;
         const currentDay = toDateInput(new Date());
         if (!startVal || !endVal || endVal < startVal || endVal < currentDay) {
-            toast.warning('Перевірте період: кінцева дата не може бути раніше за початкову чи в минулому');
+            toast.warning('Check the period: the end date cannot be in the past or before the start date');
             return;
         }
 
         const dailyStartTime = `${document.getElementById('match-daily-start').value}:00`;
         const dailyEndTime = `${document.getElementById('match-daily-end').value}:00`;
         if (dailyStartTime === dailyEndTime) {
-            toast.warning('Години «від» та «до» не можуть збігатися');
+            toast.warning('The “from” and “to” hours cannot be the same');
             return;
         }
 
         calcButton.disabled = true;
         status.textContent = '';
-        showMessage('Розрахунок доступних варіантів...');
+        showMessage('Calculating the options...');
 
         try {
             calculatedSlots = await api.availability.calculate({
@@ -417,11 +417,11 @@ export async function renderCommonSlots(container) {
             calculatedFor = selectedFriends;
 
             if (calculatedSlots.length === 0) {
-                status.textContent = 'Нічого не знайдено';
-                showMessage('Не знайдено спільних слотів за вказаними фільтрами.<br>Спробуйте розширити години або обрати інші дні.');
+                status.textContent = 'Nothing found';
+                showMessage('No common slots match these filters.<br>Try wider hours or other days.');
                 return;
             }
-            status.textContent = `Для: ${selectedFriends.map((u) => '@' + u).join(', ')}`;
+            status.textContent = `For: ${selectedFriends.map((u) => '@' + u).join(', ')}`;
             renderSlots();
         } catch (err) {
             showMessage(`<span class="text-red-600">${escapeHtml(err.message)}</span>`);
@@ -437,7 +437,7 @@ export async function renderCommonSlots(container) {
         const slot = calculatedSlots[Number(button.dataset.schedule)];
         const title = titleValue();
         const when = `${formatDay(slot.start)}, ${formatTimeRange(slot.start, slot.end)}`;
-        if (!await confirmDialog(`Надіслати запрошення «${title}»? Час: ${when}.`, 'Надіслати')) return;
+        if (!await confirmDialog(`Send the invitation “${title}”? Time: ${when}.`, 'Send')) return;
         if (!button.isConnected) return;
 
         button.disabled = true;
@@ -448,7 +448,7 @@ export async function renderCommonSlots(container) {
                 startTime: slot.start,
                 endTime: slot.end
             });
-            toast.success('Запрошення надіслано');
+            toast.success('Invitation sent');
             window.switchTab('meetings');
         } catch (err) {
             toast.error(err.message);
@@ -460,7 +460,7 @@ export async function renderCommonSlots(container) {
     pollButton.onclick = async () => {
         const chosen = Array.from(document.querySelectorAll('input[name="poll-slot"]:checked'), (cb) => calculatedSlots[Number(cb.value)]);
         if (chosen.length === 0) {
-            toast.warning('Позначте хоча б один варіант часу для опитування');
+            toast.warning('Select at least one time for the poll');
             return;
         }
 
@@ -471,7 +471,7 @@ export async function renderCommonSlots(container) {
                 participantNames: calculatedFor,
                 proposedOptions: chosen
             });
-            toast.success('Опитування створено, запрошення надіслано');
+            toast.success('Poll created, invitations sent');
             window.switchTab('meetings');
         } catch (err) {
             toast.error(err.message);
@@ -501,7 +501,7 @@ export async function renderCommonSlots(container) {
         return;
     }
     friendsContainer.innerHTML = friends.length === 0
-        ? '<div class="text-xs text-neutral-500 py-2">Немає доданих друзів. Додайте їх у вкладці "Друзі".</div>'
+        ? '<div class="text-xs text-neutral-500 py-2">No friends yet. Add them on the "Friends" tab.</div>'
         : friends.map((f, i) => `
             <label class="flex items-center gap-2.5 p-2 rounded-lg bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 cursor-pointer transition">
                 <input type="checkbox" name="match-friend" value="${escapeHtml(f.username)}" ${(preselected ? preselected.includes(f.username) : i === 0) ? 'checked' : ''} class="rounded border-neutral-300 text-neutral-900 focus:ring-0">

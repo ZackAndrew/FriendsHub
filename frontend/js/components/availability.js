@@ -9,7 +9,7 @@ export async function renderAvailability(container) {
     if (!isAuthenticated()) {
         container.innerHTML = `
             <div class="py-12 text-center text-neutral-500 text-sm">
-                <p>Будь ласка, увійдіть, щоб налаштувати власний графік.</p>
+                <p>Please log in to set up your schedule.</p>
             </div>
         `;
         return;
@@ -20,9 +20,9 @@ export async function renderAvailability(container) {
             <!-- Header Banner -->
             <div class="bg-white p-6 rounded-xl border border-neutral-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Мій розклад зайнятості</h2>
+                    <h2 class="text-xl font-bold text-neutral-900 tracking-tight">My busy hours</h2>
                     <p class="text-xs text-neutral-500 mt-1">
-                        Вкажіть щотижневі повторювані заняття (робота, навчання, спорт). Система автоматично врахує їх при підборі вільного часу.
+                        Add your weekly activities (work, study, sport). They are taken into account when looking for free time.
                     </p>
                 </div>
 
@@ -34,45 +34,45 @@ export async function renderAvailability(container) {
                 <div class="bg-white p-6 rounded-xl border border-neutral-200 lg:col-span-1 h-fit">
                     <h3 class="text-sm font-semibold text-neutral-900 mb-2 flex items-center gap-2">
                         <i data-lucide="plus" class="w-4 h-4 text-neutral-600"></i>
-                        <span>Додати заняття</span>
+                        <span>Add an activity</span>
                     </h3>
-                    <p class="text-xs text-neutral-500 mb-4">Вкажіть назву, дні тижня та години.</p>
+                    <p class="text-xs text-neutral-500 mb-4">Set a name, days of the week and hours.</p>
 
                     <form id="add-routine-form" class="space-y-3.5">
                         <div>
-                            <label class="block text-xs font-medium text-neutral-700 mb-1">Назва</label>
-                            <input type="text" id="routine-name" required maxlength="50" placeholder="Наприклад: Робота або Тренування" class="w-full px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 text-xs focus:outline-none focus:border-neutral-900 transition">
+                            <label class="block text-xs font-medium text-neutral-700 mb-1">Name</label>
+                            <input type="text" id="routine-name" required maxlength="50" placeholder="For example: Work or Training" class="w-full px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-400 text-xs focus:outline-none focus:border-neutral-900 transition">
                         </div>
 
                         <!-- Days of week selector -->
                         <div>
-                            <label class="block text-xs font-medium text-neutral-700 mb-1.5">Дні тижня</label>
+                            <label class="block text-xs font-medium text-neutral-700 mb-1.5">Days of the week</label>
                             <div class="grid grid-cols-7 gap-1" id="days-selector">
-                                <button type="button" data-day="1" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Пн</button>
-                                <button type="button" data-day="2" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Вт</button>
-                                <button type="button" data-day="3" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Ср</button>
-                                <button type="button" data-day="4" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Чт</button>
-                                <button type="button" data-day="5" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Пт</button>
-                                <button type="button" data-day="6" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Сб</button>
-                                <button type="button" data-day="7" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Нд</button>
+                                <button type="button" data-day="1" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Mon</button>
+                                <button type="button" data-day="2" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Tue</button>
+                                <button type="button" data-day="3" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Wed</button>
+                                <button type="button" data-day="4" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Thu</button>
+                                <button type="button" data-day="5" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Fri</button>
+                                <button type="button" data-day="6" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Sat</button>
+                                <button type="button" data-day="7" class="day-btn py-1.5 text-xs font-medium rounded-md bg-white text-neutral-700 border border-neutral-300 transition">Sun</button>
                             </div>
                         </div>
 
                         <!-- Hours range -->
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-[11px] font-medium text-neutral-600 mb-1">Початок</label>
+                                <label class="block text-[11px] font-medium text-neutral-600 mb-1">Start</label>
                                 <input type="time" id="routine-start" required value="09:00" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-medium text-neutral-600 mb-1">Кінець</label>
+                                <label class="block text-[11px] font-medium text-neutral-600 mb-1">End</label>
                                 <input type="time" id="routine-end" required value="18:00" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-900 text-xs focus:outline-none focus:border-neutral-900 transition">
                             </div>
                         </div>
 
                         <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition flex items-center justify-center gap-1.5">
                             <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Додати</span>
+                            <span>Add</span>
                         </button>
                     </form>
                 </div>
@@ -83,18 +83,18 @@ export async function renderAvailability(container) {
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-sm font-semibold text-neutral-900 flex items-center gap-2">
                                 <i data-lucide="clock" class="w-4 h-4 text-neutral-600"></i>
-                                <span>Постійний графік</span>
+                                <span>Weekly schedule</span>
                             </h3>
                             <span id="routines-save-state" class="text-[11px] text-neutral-500" role="status"></span>
                         </div>
 
                         <div id="routines-list" class="space-y-2.5">
-                            <div class="py-8 text-center text-neutral-400 text-xs">Завантаження розкладу...</div>
+                            <div class="py-8 text-center text-neutral-400 text-xs">Loading your schedule...</div>
                         </div>
                     </div>
 
                     <div class="mt-6 pt-4 border-t border-neutral-200 text-xs text-neutral-500">
-                        Зміни зберігаються автоматично. Якщо кінець раніше за початок, заняття триває до наступного дня.
+                        Changes are saved automatically. If the end is earlier than the start, the activity runs into the next day.
                     </div>
                 </div>
             </div>
@@ -105,7 +105,7 @@ export async function renderAvailability(container) {
 
     let routines = [];
     const listContainer = document.getElementById('routines-list');
-    const dayNames = { 1: "Пн", 2: "Вт", 3: "Ср", 4: "Чт", 5: "Пт", 6: "Сб", 7: "Нд" };
+    const dayNames = { 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun" };
 
     // Toggle days logic
     const selectedDays = new Set([1, 2, 3, 4, 5]);
@@ -138,8 +138,8 @@ export async function renderAvailability(container) {
         if (routines.length === 0) {
             listContainer.innerHTML = `
                 <div class="text-center py-8 text-neutral-400 text-xs">
-                    Графік ще не додано.<br>
-                    Додайте ваші постійні години зайнятості у формі зліва.
+                    No schedule yet.<br>
+                    Add your regular busy hours using the form on the left.
                 </div>
             `;
             return;
@@ -157,11 +157,11 @@ export async function renderAvailability(container) {
                             <div class="text-xs font-semibold text-neutral-900">${escapeHtml(r.name)}</div>
                             <div class="text-[11px] text-neutral-500 mt-0.5 flex items-center gap-2">
                                 <span class="px-1.5 py-0.2 rounded bg-neutral-200 text-neutral-800 font-medium">${daysLabel}</span>
-                                <span>${r.startTime.slice(0, 5)} — ${r.endTime.slice(0, 5)}${r.startTime > r.endTime ? ' (+1 день)' : ''}</span>
+                                <span>${r.startTime.slice(0, 5)} — ${r.endTime.slice(0, 5)}${r.startTime > r.endTime ? ' (+1 day)' : ''}</span>
                             </div>
                         </div>
                     </div>
-                    <button type="button" data-remove="${idx}" aria-label="Видалити" class="p-1.5 text-neutral-400 hover:text-red-600 transition" title="Видалити">
+                    <button type="button" data-remove="${idx}" aria-label="Remove" class="p-1.5 text-neutral-400 hover:text-red-600 transition" title="Remove">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -185,16 +185,16 @@ export async function renderAvailability(container) {
     // The server replaces the whole list, so it is saved after every change
     const persist = async (next) => {
         setBusy(true);
-        saveState.textContent = 'Збереження...';
+        saveState.textContent = 'Saving...';
         try {
             const saving = api.routines.save(next);
             pendingSave = saving.catch(() => {});
             await saving;
             routines = next;
-            saveState.textContent = 'Збережено';
+            saveState.textContent = 'Saved';
             return true;
         } catch (err) {
-            saveState.textContent = 'Не збережено';
+            saveState.textContent = 'Not saved';
             toast.error(err.message);
             return false;
         } finally {
@@ -219,11 +219,11 @@ export async function renderAvailability(container) {
         const end = document.getElementById('routine-end').value;
 
         if (!name) {
-            toast.warning('Вкажіть назву заняття');
+            toast.warning('Enter a name for the activity');
             return;
         }
         if (start === end) {
-            toast.error('Час початку та завершення не можуть збігатися');
+            toast.error('Start and end time cannot be the same');
             return;
         }
 

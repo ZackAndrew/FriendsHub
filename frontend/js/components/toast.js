@@ -20,7 +20,7 @@ export const toast = {
         el.innerHTML = `
             <i data-lucide="${style.icon}" class="w-4 h-4 flex-shrink-0 ${style.color}"></i>
             <span class="flex-1 leading-normal break-words min-w-0"></span>
-            <button type="button" aria-label="Закрити" class="text-neutral-400 hover:text-neutral-800 transition text-sm leading-none">&times;</button>
+            <button type="button" aria-label="Close" class="text-neutral-400 hover:text-neutral-800 transition text-sm leading-none">&times;</button>
         `;
         // Messages often contain user input, so they are inserted as text
         el.querySelector('span').textContent = message;

@@ -15,20 +15,20 @@ function formatTimeAgo(value) {
     if (!date) return '';
 
     const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
-    if (minutes < 1) return 'Щойно';
-    if (minutes < 60) return `${minutes} хв тому`;
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes} min ago`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} год тому`;
+    if (hours < 24) return `${hours} h ago`;
     const days = Math.floor(hours / 24);
-    if (days === 1) return 'Вчора';
-    if (days < 7) return `${days} дн. тому`;
-    return date.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' });
 }
 
 export function renderNotificationsButton() {
     return `
         <div class="relative" id="notifications-wrapper">
-            <button type="button" id="notifications-bell-btn" title="Сповіщення" aria-label="Сповіщення" aria-expanded="false" class="relative p-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition border border-neutral-200">
+            <button type="button" id="notifications-bell-btn" title="Notifications" aria-label="Notifications" aria-expanded="false" class="relative p-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition border border-neutral-200">
                 <i data-lucide="bell" class="w-4 h-4"></i>
                 <span id="notifications-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-neutral-900 text-white rounded-full text-[10px] font-bold flex items-center justify-center leading-none">0</span>
             </button>
@@ -36,22 +36,22 @@ export function renderNotificationsButton() {
             <div id="notifications-dropdown" class="hidden fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-xl shadow-lg border border-neutral-200 z-50 overflow-hidden">
                 <div class="px-4 py-3 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50">
                     <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-neutral-900 tracking-tight">Сповіщення</span>
+                        <span class="text-xs font-bold text-neutral-900 tracking-tight">Notifications</span>
                         <span id="notif-header-badge" class="hidden text-[10px] bg-neutral-200 text-neutral-800 px-1.5 py-0.5 rounded-full font-semibold"></span>
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" id="notif-filter-toggle" class="text-[11px] text-neutral-500 hover:text-neutral-900 transition">
-                            ${unreadOnly ? 'Показати всі' : 'Тільки нові'}
+                            ${unreadOnly ? 'Show all' : 'Unread only'}
                         </button>
                         <span class="text-neutral-300">•</span>
                         <button type="button" id="notif-mark-all-btn" class="text-[11px] font-medium text-neutral-600 hover:text-neutral-900 transition">
-                            Прочитати всі
+                            Mark all read
                         </button>
                     </div>
                 </div>
 
                 <div id="notifications-list" class="max-h-80 overflow-y-auto divide-y divide-neutral-100">
-                    <div class="py-8 text-center text-xs text-neutral-400">Завантаження...</div>
+                    <div class="py-8 text-center text-xs text-neutral-400">Loading...</div>
                 </div>
             </div>
         </div>
@@ -68,7 +68,7 @@ function updateNotificationsBadge(count) {
         badge.classList.toggle('hidden', unreadCount === 0);
     }
     if (headerBadge) {
-        headerBadge.textContent = plural(unreadCount, 'нове', 'нові', 'нових');
+        headerBadge.textContent = plural(unreadCount, 'new', 'new');
         headerBadge.classList.toggle('hidden', unreadCount === 0);
     }
 }
@@ -80,7 +80,7 @@ async function loadNotifications() {
     try {
         notifications = await api.notifications.getAll(unreadOnly);
     } catch {
-        list.innerHTML = '<div class="py-6 text-center text-xs text-neutral-400">Не вдалося завантажити сповіщення</div>';
+        list.innerHTML = '<div class="py-6 text-center text-xs text-neutral-400">Could not load notifications</div>';
         return;
     }
 
@@ -88,9 +88,9 @@ async function loadNotifications() {
         list.innerHTML = `
             <div class="py-10 px-4 text-center text-neutral-400 text-xs">
                 <i data-lucide="bell-off" class="w-6 h-6 mx-auto mb-2 text-neutral-300"></i>
-                <p class="font-medium text-neutral-600">Немає сповіщень</p>
+                <p class="font-medium text-neutral-600">No notifications</p>
                 <p class="text-[11px] text-neutral-400 mt-0.5">
-                    ${unreadOnly ? 'Усі сповіщення прочитані.' : 'Коли друзі запросять на зустріч або надішлють запит, ви побачите це тут.'}
+                    ${unreadOnly ? 'You have read everything.' : 'Invitations and friend requests will show up here.'}
                 </p>
             </div>
         `;
@@ -101,7 +101,7 @@ async function loadNotifications() {
     list.innerHTML = notifications.map((item) => {
         const isFriendship = /^Friendship/i.test(item.message);
         const target = item.relatedMeetingId ? 'meetings' : isFriendship ? 'friends' : '';
-        const linkText = target === 'meetings' ? 'Переглянути зустрічі' : 'Перейти до друзів';
+        const linkText = target === 'meetings' ? 'View meetings' : 'Go to friends';
 
         return `
             <div class="p-3 transition flex items-start justify-between gap-3 ${item.isRead ? 'bg-white' : 'bg-neutral-50/70'}">
@@ -116,7 +116,7 @@ async function loadNotifications() {
                     </span>
                 </button>
                 ${item.isRead ? '' : `
-                    <button type="button" class="mark-single-read-btn shrink-0 p-1 text-neutral-400 hover:text-neutral-900 rounded transition" title="Позначити прочитаним" aria-label="Позначити прочитаним" data-id="${item.id}">
+                    <button type="button" class="mark-single-read-btn shrink-0 p-1 text-neutral-400 hover:text-neutral-900 rounded transition" title="Mark as read" aria-label="Mark as read" data-id="${item.id}">
                         <i data-lucide="check" class="w-3.5 h-3.5"></i>
                     </button>
                 `}
@@ -142,14 +142,14 @@ async function markSingleAsRead(id) {
 
 async function markAllAsRead() {
     if (unreadCount === 0 && !notifications.some((n) => !n.isRead)) {
-        toast.info('Всі сповіщення вже прочитані');
+        toast.info('Everything is already read');
         return;
     }
     try {
         await api.notifications.markAllAsRead();
         updateNotificationsBadge(0);
         loadNotifications();
-        toast.success('Всі сповіщення позначено як прочитані');
+        toast.success('All notifications marked as read');
     } catch (err) {
         toast.error(err.message);
     }
@@ -166,7 +166,7 @@ function onDropdownClick(e) {
         markAllAsRead();
     } else if (e.target.closest('#notif-filter-toggle')) {
         unreadOnly = !unreadOnly;
-        e.target.closest('#notif-filter-toggle').textContent = unreadOnly ? 'Показати всі' : 'Тільки нові';
+        e.target.closest('#notif-filter-toggle').textContent = unreadOnly ? 'Show all' : 'Unread only';
         loadNotifications();
     } else if (e.target.closest('.mark-single-read-btn')) {
         markSingleAsRead(Number(e.target.closest('.mark-single-read-btn').dataset.id));

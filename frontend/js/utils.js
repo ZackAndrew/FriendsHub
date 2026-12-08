@@ -53,28 +53,23 @@ export function parseServerTimestamp(value) {
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** "Понеділок, 7 грудня": only the first letter is capital (CSS capitalize would raise every word). */
+/** "Monday 7 December", capitalized like a sentence. */
 export function formatDay(value, style = 'long') {
-    const text = new Date(value).toLocaleDateString('uk-UA', { weekday: style, day: 'numeric', month: style });
+    const text = new Date(value).toLocaleDateString('en-GB', { weekday: style, day: 'numeric', month: style });
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function formatTime(value) {
-    return new Date(value).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+    return new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
 export function formatTimeRange(start, end) {
     return `${formatTime(start)} — ${formatTime(end)}`;
 }
 
-/** Ukrainian plural: plural(2, 'друг', 'друзі', 'друзів') -> "2 друзі". */
-export function plural(count, one, few, many) {
-    const mod10 = count % 10;
-    const mod100 = count % 100;
-    let word = many;
-    if (mod10 === 1 && mod100 !== 11) word = one;
-    else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) word = few;
-    return `${count} ${word}`;
+/** English plural: plural(2, 'friend', 'friends') -> "2 friends". */
+export function plural(count, one, many) {
+    return `${count} ${count === 1 ? one : many}`;
 }
 
 export function refreshIcons() {
@@ -82,7 +77,7 @@ export function refreshIcons() {
 }
 
 /** In-page replacement for window.confirm. Resolves to true or false. */
-export function confirmDialog(message, confirmLabel = 'Підтвердити') {
+export function confirmDialog(message, confirmLabel = 'Confirm') {
     return new Promise((resolve) => {
         const backdrop = document.createElement('div');
         backdrop.className = 'fixed inset-0 bg-neutral-900/40 flex items-center justify-center p-4 z-50';
@@ -90,7 +85,7 @@ export function confirmDialog(message, confirmLabel = 'Підтвердити') 
             <div role="alertdialog" aria-modal="true" aria-describedby="confirm-message" class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-lg border border-neutral-200">
                 <p id="confirm-message" class="text-sm text-neutral-800 leading-relaxed mb-5">${escapeHtml(message)}</p>
                 <div class="flex justify-end gap-2">
-                    <button type="button" data-confirm="no" class="px-3.5 py-2 rounded-lg bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-300 font-medium text-xs">Назад</button>
+                    <button type="button" data-confirm="no" class="px-3.5 py-2 rounded-lg bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-300 font-medium text-xs">Back</button>
                     <button type="button" data-confirm="yes" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs">${escapeHtml(confirmLabel)}</button>
                 </div>
             </div>
