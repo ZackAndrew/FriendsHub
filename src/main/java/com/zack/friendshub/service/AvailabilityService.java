@@ -1,17 +1,18 @@
 package com.zack.friendshub.service;
 
+import com.google.api.services.calendar.model.Event;
+import com.zack.friendshub.dto.TimeSlot;
 import com.zack.friendshub.dto.request.AvailabilityRequestDto;
-import com.zack.friendshub.dto.response.availability.AvailabilityResponseDto;
-import com.zack.friendshub.dto.response.availability.GroupedCommonSlotResponseDto;
-import com.zack.friendshub.security.UserPrincipal;
+import com.zack.friendshub.dto.response.ScoredTimeSlot;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 public interface AvailabilityService {
-    AvailabilityResponseDto saveAvailability(AvailabilityRequestDto requestDto, UserPrincipal currentUser);
+    List<TimeSlot> mapGoogleEventsToTimeSlots(List<Event> events, LocalDateTime windowStart, LocalDateTime windowEnd);
 
-    List<AvailabilityResponseDto> getUserAvailability(LocalDateTime from, LocalDateTime to, String friendUsername, UserPrincipal currentUser);
+    List<TimeSlot> generateVirtualBlockers(LocalDateTime windowStart, LocalDateTime windowEnd, List<Integer> preferredDays, LocalTime dailyStartTime, LocalTime dailyEndTime);
 
-    List<GroupedCommonSlotResponseDto> findCommonSlots(LocalDateTime from, LocalDateTime to, UserPrincipal currentUser);
+    List<ScoredTimeSlot> calculateCommonFreeTime(AvailabilityRequestDto request, Long currentUserId);
 }

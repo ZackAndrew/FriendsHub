@@ -1,24 +1,29 @@
 package com.zack.friendshub.dto.request;
 
 import jakarta.validation.constraints.Future;
-import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
 
+@Builder
 public record AvailabilityRequestDto(
 
-        @NotNull(message = "Time can not be null")
-        @FutureOrPresent(message = "Start time must be in future")
-        LocalDateTime startTime,
+        List<String> participantNames,
 
-        @NotNull(message = "Time can not be null")
-        @Future(message = "End time must be in future")
-        LocalDateTime endTime
+        @NotNull
+        @Future
+        LocalDateTime windowStart,
+
+        @NotNull
+        @Future
+        LocalDateTime windowEnd,
+
+        List<Integer> preferredDaysOfWeek,
+        LocalTime dailyStartTime,
+        LocalTime dailyEndTime,
+        int durationMinutes
 ) {
-    public AvailabilityRequestDto {
-        if (startTime.isAfter(endTime)) {
-            throw new IllegalArgumentException("Start time can not be after end time");
-        }
-    }
 }

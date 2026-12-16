@@ -1,6 +1,8 @@
 package com.zack.friendshub.controller;
 
+import com.zack.friendshub.dto.request.MeetingProposalDto;
 import com.zack.friendshub.dto.request.MeetingRequestDto;
+import com.zack.friendshub.dto.request.MeetingVoteDto;
 import com.zack.friendshub.dto.response.meeting.MeetingResponseDto;
 import com.zack.friendshub.security.UserPrincipal;
 import com.zack.friendshub.service.MeetingService;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -140,5 +143,37 @@ public class MeetingController {
     ) {
         log.debug("User ID {} is fetching all their meetings", currentUser.getId());
         return ResponseEntity.ok(meetingService.getUserMeetings(currentUser));
+    }
+
+    @PostMapping("/propose")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<MeetingResponseDto> proposeSmartMeeting(
+            @Valid @RequestBody MeetingProposalDto dto,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+
+        MeetingResponseDto response = meetingService.proposeSmartMeeting(dto, currentUser);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{meetingId}/vote")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<MeetingResponseDto> voteForOptions(
+            @PathVariable Long meetingId,
+            @Valid @RequestBody MeetingVoteDto dto,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+
+        MeetingResponseDto response = meetingService.voteForOptions(meetingId, dto, currentUser);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{meetingId}/finalize")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<MeetingResponseDto> finalizeSmartMeeting(
+            @PathVariable Long meetingId,
+            @RequestParam(required = false) Long winningOptionId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+
+        MeetingResponseDto response = meetingService.finalizeSmartMeeting(meetingId, winningOptionId, currentUser);
+        return ResponseEntity.ok(response);
     }
 }

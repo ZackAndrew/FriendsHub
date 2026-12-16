@@ -356,22 +356,25 @@
 //        messages.add(header);
 //
 //        for (MeetingResponseDto m : meetings) {
+//            String otherPerson = m.organizerId().equals(user.getId()) ? m.participantName() : m.organizerName();
 //
 //            String text = "🔹 <b>" + m.title() + "</b>\n" +
-//                    "⏰ Початок: " + m.startTime().toString() + "\n";
+//                    "👤 З ким: " + otherPerson + "\n" +
+//                    "⏰ Початок: " + m.startTime().toString() + "\n" +
+//                    "📌 Статус: " + m.status().name();
 //
 //            SendMessage msg = new SendMessage();
 //            msg.setChatId(String.valueOf(chatId));
 //            msg.setText(text);
 //            msg.setParseMode("HTML");
 //
-//
+//            if (m.status() == MeetingStatus.PENDING) {
 //                if (!m.organizerId().equals(user.getId())) {
 //                    msg.setReplyMarkup(TelegramKeyboardBuilder.buildMeetingActionsMenu(m.id()));
 //                } else {
 //                    msg.setReplyMarkup(TelegramKeyboardBuilder.buildCancelMeetingMenu(m.id()));
 //                }
-//
+//            }
 //            messages.add(msg);
 //        }
 //        return messages;

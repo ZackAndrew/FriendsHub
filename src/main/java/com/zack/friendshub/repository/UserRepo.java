@@ -20,5 +20,4 @@ public interface UserRepo extends JpaRepository<User, Long> {
 
     Optional<User> findByTelegramChatId(long chatId);
 
-    List<User> findAllByUsernameIn(List<String> strings);
-}
+    List<User> findAllByUsernameIn(List<String> usernames);}

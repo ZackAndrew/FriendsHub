@@ -10,6 +10,7 @@ import java.util.List;
 
 @Builder
 public record MeetingRequestDto(
+
         List<String> participantNames,
 
         @NotNull(message = "Start time is required")
