@@ -19,10 +19,12 @@
 | Part | Technologies |
 | --- | --- |
 | Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Lombok |
+| Auth & integrations | JWT (jjwt), Google OAuth2, Google Calendar API, Spring Mail |
 | Database | PostgreSQL 14, Liquibase migrations |
 | Frontend | Vanilla JavaScript (ES modules, no build step), Tailwind CSS, nginx |
 | API docs | springdoc OpenAPI (Swagger UI) |
-| Infrastructure | Docker Compose |
+| Testing | JUnit 5, Mockito, Testcontainers |
+| Build & infrastructure | Maven, Docker Compose |
 
 ## Getting started
 
