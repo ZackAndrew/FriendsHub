@@ -74,6 +74,9 @@ public class FriendshipServiceImpl implements FriendshipService {
                     existing.setCreatedAt(LocalDateTime.now());
 
                     Friendship saved = friendshipRepo.save(existing);
+                    notificationService.createNotification(addressee.getId(),
+                            "Friendship request from %s.".formatted(StringUtils.abbreviate(requester.getUsername(), 15)),
+                            null);
                     return friendshipMapper.toResponse(saved);
                 } else {
                     throw new FriendshipRequestAlreadyExistsException("Your previous request was declined.");

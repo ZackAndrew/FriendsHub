@@ -27,8 +27,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class FriendshipServiceImplTest {
@@ -86,29 +85,6 @@ public class FriendshipServiceImplTest {
                 () -> friendshipService.sendFriendshipRequest(2L, currentUser));
     }
 
-    @ParameterizedTest
-    @EnumSource(value = FriendshipStatus.class, names = {"PENDING", "ACCEPTED"})
-    public void shouldThrowException_WhenFriendshipRequestActive(FriendshipStatus status) {
-        User requester = User.builder().id(1L).role(Role.USER).build();
-        User addressee = User.builder().id(2L).role(Role.USER).build();
-        UserPrincipal currentUser = new UserPrincipal(requester);
-
-        Friendship friendship = Friendship.builder()
-                .id(100L)
-                .requester(requester)
-                .addressee(addressee)
-                .status(status)
-                .build();
-
-        when(userRepo.findById(1L)).thenReturn(Optional.of(requester));
-        when(userRepo.findById(2L)).thenReturn(Optional.of(addressee));
-
-        when(friendshipRepo.findFriendshipBetween(1L, 2L)).thenReturn(Optional.of(friendship));
-
-        assertThrows(FriendshipRequestAlreadyExistsException.class,
-                () -> friendshipService.sendFriendshipRequest(2L, currentUser));
-    }
-
     @Test
     public void shouldSendFriendshipRequest_WhenAddresseePreviouslyDeclined() {
         User requester = User.builder().id(1L).role(Role.USER).build();
@@ -145,5 +121,54 @@ public class FriendshipServiceImplTest {
         FriendshipRequestResponseDto actualResponse = friendshipService.sendFriendshipRequest(2L, currentUser);
         assertEquals(expectedResponse, actualResponse);
         assertEquals(FriendshipStatus.PENDING, previouslyDeclinedFriendship.getStatus());
+        assertEquals(requester, previouslyDeclinedFriendship.getRequester());
+        assertEquals(addressee, previouslyDeclinedFriendship.getAddressee());
+        verify(notificationService).createNotification(eq(2L), anyString(), isNull());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = FriendshipStatus.class, names = {"PENDING", "ACCEPTED"})
+    public void shouldThrowFriendshipRequestAlreadyExistsException_WhenRepeatFriendshipRequest(FriendshipStatus status) {
+        User requester = User.builder().id(1L).role(Role.USER).build();
+        User addressee = User.builder().id(2L).role(Role.USER).build();
+        UserPrincipal currentUser = new UserPrincipal(requester);
+
+        when(userRepo.findById(1L)).thenReturn(Optional.of(requester));
+        when(userRepo.findById(2L)).thenReturn(Optional.of(addressee));
+
+        Friendship existing = Friendship.builder()
+                .id(101L)
+                .requester(requester)
+                .addressee(addressee)
+                .status(status).build();
+
+
+        when(friendshipRepo.findFriendshipBetween(1L, 2L)).thenReturn(Optional.of(existing));
+        assertThrows(FriendshipRequestAlreadyExistsException.class,
+                () -> friendshipService.sendFriendshipRequest(2L, currentUser));
+
+        verify(friendshipRepo, never()).save(any());
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    public void shouldCreateFriendship_WhenRequestAccepted() {
+        User requester = User.builder().id(1L).role(Role.USER).build();
+        User addressee = User.builder().id(2L).role(Role.USER).build();
+        UserPrincipal currentUser = new UserPrincipal(addressee);
+
+
+        Friendship request = Friendship.builder()
+                .id(101L)
+                .requester(requester)
+                .addressee(addressee)
+                .status(FriendshipStatus.PENDING)
+                .build();
+
+        when(friendshipRepo.findById(101L)).thenReturn(Optional.of(request));
+
+        friendshipService.acceptFriendshipRequest(101L, currentUser);
+        assertEquals(FriendshipStatus.ACCEPTED, request.getStatus());
+        verify(notificationService).createNotification(eq(1L), anyString(), isNull());
     }
 }
