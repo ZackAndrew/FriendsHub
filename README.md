@@ -23,8 +23,102 @@
 | Database | PostgreSQL 14, Liquibase migrations |
 | Frontend | Vanilla JavaScript (ES modules, no build step), Tailwind CSS, nginx |
 | API docs | springdoc OpenAPI (Swagger UI) |
-| Testing | JUnit 5, Mockito, Testcontainers |
+| Testing | JUnit 5, Mockito |
 | Build & infrastructure | Maven, Docker Compose |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    browser[Browser] --> nginx["nginx :5173<br/>static frontend + proxy"]
+    nginx -->|"/api, /oauth2"| security
+
+    subgraph backend["Spring Boot backend :8060"]
+        security["Spring Security<br/>JWT filter, OAuth2 login"] --> controllers[REST controllers]
+        controllers --> services[Services]
+        services --> repositories[Spring Data JPA repositories]
+    end
+
+    repositories --> db[(PostgreSQL)]
+    liquibase[Liquibase migrations] -->|on startup| db
+    services --> calendar[Google Calendar API]
+    services --> mail[Gmail SMTP]
+    security <--> google[Google OAuth2]
+```
+
+## API
+
+All endpoints except `/api/auth/**` require the header `Authorization: Bearer <token>`. Request and response schemas are in Swagger UI: http://localhost:8060/swagger-ui/index.html
+
+### Auth
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Register a new user |
+| POST | `/api/auth/login` | Log in and get a JWT |
+| GET | `/api/auth/verify/{token}` | Verify email |
+| POST | `/api/auth/password-reset/request` | Send a password reset email |
+| POST | `/api/auth/password-reset/confirm` | Set a new password |
+| GET | `/api/auth/reset-password` | Redirect from the email link to the web app |
+| GET | `/api/auth/oauth2/success` | Redirect after Google sign-in |
+
+### Users
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/users` | List users (paged) |
+| GET | `/api/users/{userId}` | Get a user by ID |
+| GET | `/api/users/by-username/{username}` | Get a user by username |
+| PATCH | `/api/users/{userId}/status` | Change user status |
+| DELETE | `/api/users/{userId}` | Delete a user |
+
+### Friends
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/friends` | List friends |
+| GET | `/api/friends/pending` | List incoming requests |
+| POST | `/api/friends/request/{userId}` | Send a friend request |
+| PATCH | `/api/friends/requests/{requestId}/accept` | Accept a request |
+| PATCH | `/api/friends/requests/{requestId}/decline` | Decline a request |
+| PATCH | `/api/friends/request/{requestId}/removeFriend` | Remove a friend or cancel a request |
+
+### Routines and availability
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/routines` | Get your weekly routine |
+| PUT | `/api/routines` | Overwrite your weekly routine |
+| POST | `/api/availability/calculate` | Find the best common time slots |
+
+### Meetings
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/meeting` | Create a meeting invitation |
+| POST | `/api/meeting/propose` | Create a poll with several time options |
+| POST | `/api/meeting/{meetingId}/vote` | Vote for options |
+| POST | `/api/meeting/{meetingId}/finalize` | Pick the winning option |
+| GET | `/api/meeting/{id}` | Meeting details |
+| GET | `/api/meeting/my` | All your meetings |
+| GET | `/api/meeting/pending` | Invitations awaiting your answer |
+| GET | `/api/meeting/outgoing` | Meetings you organize |
+| PATCH | `/api/meeting/{id}/accept` | Accept an invitation |
+| PATCH | `/api/meeting/{id}/decline` | Decline an invitation |
+| DELETE | `/api/meeting/{id}/cancel` | Cancel a meeting |
+
+### Notifications
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/notifications` | List notifications |
+| GET | `/api/notifications/unread-count` | Count unread |
+| PATCH | `/api/notifications/{id}/read` | Mark one as read |
+| PATCH | `/api/notifications/read-all` | Mark all as read |
+
+### Swagger UI
+
+![Swagger UI with all FriendsHub endpoints](docs/swagger.png)
 
 ## Getting started
 
