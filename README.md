@@ -144,6 +144,21 @@ docker compose up -d
 
 Files in `frontend/` are mounted into nginx, so a page refresh is enough to see the changes. See [`frontend/README.md`](frontend/README.md).
 
+### Spring profiles
+
+| Profile | Use | What changes |
+| --- | --- | --- |
+| `dev` | local work | `DEBUG` logs, Swagger UI enabled, default database and a development `JWT_SECRET` |
+| `prod` | server | `INFO`/`WARN` logs, Swagger UI disabled, no stack traces in errors, no default passwords or secrets |
+
+Without any setting the backend starts with `prod`, so a forgotten setting never exposes development defaults. Docker Compose runs `dev`; to change it, set `SPRING_PROFILES_ACTIVE` in `.env`, for example `SPRING_PROFILES_ACTIVE=prod`.
+
+Outside Docker pass the profile to the JVM (before `-jar`) or set it in the IDE run configuration:
+
+```bash
+java -Dspring.profiles.active=dev -jar target/friendshub-0.0.1-SNAPSHOT.jar
+```
+
 ### Tests
 
 Backend (requires JDK 21):
@@ -173,10 +188,11 @@ For debugging you can run only the database in Docker:
 docker compose up -d db
 ```
 
-Then start `FriendsHubApiApplication` with the variables from `.env` in the run configuration (Spring Boot does not read `.env` by itself), changing one of them:
+Then start `FriendsHubApiApplication` with the variables from `.env` in the run configuration (Spring Boot does not read `.env` by itself), changing one of them, and add the `dev` profile as a VM option:
 
 ```
 DATASOURCE_URL=jdbc:postgresql://localhost:5433/friendshub_db
+-Dspring.profiles.active=dev
 ```
 
 The web app in Docker talks to the backend container, so use Swagger UI to test a backend started this way.

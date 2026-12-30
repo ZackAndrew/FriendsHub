@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: ${DATASOURCE_URL:jdbc:postgresql://localhost:5433/friendshub_db}
+    username: ${DATASOURCE_USERNAME:postgres}
+    password: ${DATASOURCE_PASSWORD:postgres}
+
+jwt:
+  secret: ${JWT_SECRET:24ce6e8cca9086724ec329852af2edfabc1c14b41519b13332efdde8cb48b322}
+
+logging:
+  level:
+    com:
+      zack:
+        friendshub: DEBUG
+    org:
+      springframework:
+        security: DEBUG
+
+

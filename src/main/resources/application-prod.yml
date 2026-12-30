@@ -1,0 +1,18 @@
+logging:
+  level:
+    com:
+      zack:
+        friendshub: INFO
+    org:
+      springframework:
+        security: WARN
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+server:
+  error:
+    include-stacktrace: never
