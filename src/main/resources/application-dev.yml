@@ -15,5 +15,7 @@ logging:
     org:
       springframework:
         security: DEBUG
-
-
+        transaction:
+          interceptor: TRACE
+        orm:
+          jpa: DEBUG
